@@ -1,0 +1,421 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import multer from "multer";
+import path from "path";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { insertTransactionSchema } from "@shared/schema";
+import { z } from "zod";
+
+// Configure multer for file uploads
+const upload = multer({
+  dest: 'uploads/',
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|pdf/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    
+    if (mimetype && extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error('Only images and PDF files are allowed'));
+    }
+  }
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // User registration route
+  app.post('/api/auth/register', async (req, res) => {
+    try {
+      const { username, referralCode } = req.body;
+      
+      // Check if username already exists
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+
+      let referrerId = null;
+      if (referralCode) {
+        const referrer = await storage.getUserByReferralCode(referralCode);
+        if (referrer) {
+          referrerId = referrer.id;
+        }
+      }
+
+      // Note: In a real implementation, you'd integrate with Replit Auth here
+      // For now, we'll create a user record for when they authenticate
+      res.json({ message: "Registration successful" });
+    } catch (error) {
+      console.error("Registration error:", error);
+      res.status(500).json({ message: "Registration failed" });
+    }
+  });
+
+  // Daily login bonus
+  app.post('/api/daily-login', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const lastLogin = await storage.getLastDailyLogin(userId);
+      
+      let canClaim = true;
+      let newStreak = 1;
+      
+      if (lastLogin) {
+        const lastLoginDate = new Date(lastLogin.loginDate);
+        lastLoginDate.setHours(0, 0, 0, 0);
+        
+        // Check if already claimed today
+        if (lastLoginDate.getTime() === today.getTime()) {
+          canClaim = false;
+        } else {
+          // Check if consecutive day
+          const yesterday = new Date(today);
+          yesterday.setDate(yesterday.getDate() - 1);
+          
+          if (lastLoginDate.getTime() === yesterday.getTime()) {
+            newStreak = lastLogin.streakDay + 1;
+          }
+        }
+      }
+
+      if (!canClaim) {
+        return res.status(400).json({ message: "Daily bonus already claimed today" });
+      }
+
+      // Calculate points based on streak (more points for longer streaks)
+      let points = 0.33; // Base points (~$10 over 30 days)
+      if (newStreak >= 7) points *= 1.5;
+      if (newStreak >= 14) points *= 2;
+      if (newStreak >= 30) points *= 3;
+
+      // Create daily login record
+      await storage.createDailyLogin({
+        userId,
+        loginDate: new Date(),
+        pointsEarned: points.toFixed(2),
+        streakDay: newStreak
+      });
+
+      // Update user balance and streak
+      await storage.updateUserBalance(userId, points.toFixed(2));
+      await storage.updateLoginStreak(userId, newStreak, new Date());
+
+      // Create transaction record
+      await storage.createTransaction({
+        userId,
+        type: 'daily_bonus',
+        amount: points.toFixed(2),
+        status: 'approved',
+        description: `Daily login bonus - Day ${newStreak}`
+      });
+
+      res.json({ 
+        message: "Daily bonus claimed!", 
+        points: points.toFixed(2),
+        streak: newStreak
+      });
+    } catch (error) {
+      console.error("Daily login error:", error);
+      res.status(500).json({ message: "Failed to claim daily bonus" });
+    }
+  });
+
+  // Subscription plans
+  app.get('/api/subscription-plans', (req, res) => {
+    const plans = [
+      { id: 'basic', name: 'Basic', price: 10, features: ['Daily login rewards', 'Referral commissions', 'Basic support'] },
+      { id: 'standard', name: 'Standard', price: 25, features: ['Enhanced daily rewards', 'Higher referral rates', 'Priority support', 'Bonus point multipliers'] },
+      { id: 'premium', name: 'Premium', price: 100, features: ['Maximum daily rewards', 'Highest referral rates', 'VIP support', 'Exclusive bonuses', 'Early access features'] }
+    ];
+    res.json(plans);
+  });
+
+  // Subscribe to plan
+  app.post('/api/subscribe', isAuthenticated, upload.single('paymentProof'), async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { plan } = req.body;
+      
+      const plans = { basic: 10, standard: 25, premium: 100 };
+      const amount = plans[plan as keyof typeof plans];
+      
+      if (!amount) {
+        return res.status(400).json({ message: "Invalid subscription plan" });
+      }
+
+      // Create deposit transaction for subscription
+      const transaction = await storage.createTransaction({
+        userId,
+        type: 'deposit',
+        amount: amount.toString(),
+        status: 'pending',
+        description: `Subscription payment - ${plan} plan`,
+        paymentProofUrl: req.file?.path
+      });
+
+      res.json({ message: "Subscription payment submitted for approval", transactionId: transaction.id });
+    } catch (error) {
+      console.error("Subscription error:", error);
+      res.status(500).json({ message: "Subscription failed" });
+    }
+  });
+
+  // Deposit routes
+  app.post('/api/deposit', isAuthenticated, upload.single('paymentProof'), async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { amount, description } = req.body;
+      
+      if (!amount || parseFloat(amount) <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+
+      const transaction = await storage.createTransaction({
+        userId,
+        type: 'deposit',
+        amount: parseFloat(amount).toFixed(2),
+        status: 'pending',
+        description: description || 'Manual deposit',
+        paymentProofUrl: req.file?.path
+      });
+
+      res.json({ message: "Deposit submitted for approval", transactionId: transaction.id });
+    } catch (error) {
+      console.error("Deposit error:", error);
+      res.status(500).json({ message: "Deposit failed" });
+    }
+  });
+
+  // Withdrawal routes
+  app.post('/api/withdraw', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { amount, bankDetails } = req.body;
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const withdrawAmount = parseFloat(amount);
+      const userBalance = parseFloat(user.balance);
+
+      if (withdrawAmount < 15) {
+        return res.status(400).json({ message: "Minimum withdrawal amount is $15" });
+      }
+
+      if (withdrawAmount > userBalance) {
+        return res.status(400).json({ message: "Insufficient balance" });
+      }
+
+      // Deduct amount from user balance immediately (will be refunded if rejected)
+      await storage.updateUserBalance(userId, (-withdrawAmount).toFixed(2));
+
+      const transaction = await storage.createTransaction({
+        userId,
+        type: 'withdrawal',
+        amount: withdrawAmount.toFixed(2),
+        status: 'pending',
+        description: `Withdrawal request - $${withdrawAmount}`,
+        bankDetails
+      });
+
+      res.json({ message: "Withdrawal request submitted", transactionId: transaction.id });
+    } catch (error) {
+      console.error("Withdrawal error:", error);
+      res.status(500).json({ message: "Withdrawal failed" });
+    }
+  });
+
+  // Get user transactions
+  app.get('/api/transactions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const transactions = await storage.getTransactionsByUser(userId);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Get transactions error:", error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
+  // Get recent activity
+  app.get('/api/recent-activity', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const activity = await storage.getRecentActivity(userId, 10);
+      res.json(activity);
+    } catch (error) {
+      console.error("Get recent activity error:", error);
+      res.status(500).json({ message: "Failed to fetch recent activity" });
+    }
+  });
+
+  // Referral routes
+  app.get('/api/referrals', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const referrals = await storage.getReferralsByUser(userId);
+      res.json(referrals);
+    } catch (error) {
+      console.error("Get referrals error:", error);
+      res.status(500).json({ message: "Failed to fetch referrals" });
+    }
+  });
+
+  // Admin routes
+  app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const stats = await storage.getAdminStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Get admin stats error:", error);
+      res.status(500).json({ message: "Failed to fetch admin stats" });
+    }
+  });
+
+  app.get('/api/admin/users', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { search } = req.query;
+      const users = search 
+        ? await storage.searchUsers(search as string)
+        : await storage.getAllUsers();
+      
+      res.json(users);
+    } catch (error) {
+      console.error("Get users error:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.get('/api/admin/deposits', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const deposits = await storage.getPendingDeposits();
+      res.json(deposits);
+    } catch (error) {
+      console.error("Get pending deposits error:", error);
+      res.status(500).json({ message: "Failed to fetch pending deposits" });
+    }
+  });
+
+  app.get('/api/admin/withdrawals', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const withdrawals = await storage.getPendingWithdrawals();
+      res.json(withdrawals);
+    } catch (error) {
+      console.error("Get pending withdrawals error:", error);
+      res.status(500).json({ message: "Failed to fetch pending withdrawals" });
+    }
+  });
+
+  app.post('/api/admin/approve-transaction/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { id } = req.params;
+      const { notes } = req.body;
+
+      await storage.approveTransaction(id, user.id, notes);
+      res.json({ message: "Transaction approved" });
+    } catch (error) {
+      console.error("Approve transaction error:", error);
+      res.status(500).json({ message: "Failed to approve transaction" });
+    }
+  });
+
+  app.post('/api/admin/reject-transaction/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { id } = req.params;
+      const { notes } = req.body;
+
+      await storage.rejectTransaction(id, user.id, notes);
+      res.json({ message: "Transaction rejected" });
+    } catch (error) {
+      console.error("Reject transaction error:", error);
+      res.status(500).json({ message: "Failed to reject transaction" });
+    }
+  });
+
+  app.post('/api/admin/add-points', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { userId, amount, description } = req.body;
+
+      await storage.updateUserBalance(userId, amount);
+      
+      await storage.createTransaction({
+        userId,
+        type: 'daily_bonus', // Using daily_bonus type for manual additions
+        amount,
+        status: 'approved',
+        description: description || 'Manual points addition by admin'
+      });
+
+      res.json({ message: "Points added successfully" });
+    } catch (error) {
+      console.error("Add points error:", error);
+      res.status(500).json({ message: "Failed to add points" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

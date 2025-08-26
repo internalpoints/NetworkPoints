@@ -1,0 +1,59 @@
+import { Link, useLocation } from "wouter";
+import { cn } from "@/lib/utils";
+import { Shield, BarChart3, Users, Plus, Minus, Coins, LogOut } from "lucide-react";
+
+const navigation = [
+  { name: 'Dashboard', href: '/', icon: BarChart3 },
+  { name: 'Users', href: '/admin/users', icon: Users },
+  { name: 'Deposits', href: '/admin/deposits', icon: Plus },
+  { name: 'Withdrawals', href: '/admin/withdrawals', icon: Minus },
+];
+
+export default function AdminSidebar() {
+  const [location] = useLocation();
+
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
+  };
+
+  return (
+    <div className="w-64 bg-white shadow-sm border-r border-slate-200 min-h-screen">
+      <div className="p-6">
+        <div className="flex items-center mb-8">
+          <Shield className="text-red-500 text-2xl mr-2" />
+          <span className="font-bold text-xl text-slate-900">Admin Panel</span>
+        </div>
+        <nav className="space-y-2">
+          {navigation.map((item) => {
+            const Icon = item.icon;
+            const isActive = location === item.href || (item.href !== '/' && location.startsWith(item.href));
+            
+            return (
+              <Link key={item.name} href={item.href}>
+                <a className={cn(
+                  "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors",
+                  isActive
+                    ? "text-red-500 bg-red-500/10"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                )} data-testid={`admin-nav-link-${item.name.toLowerCase()}`}>
+                  <Icon className="mr-3 h-4 w-4" />
+                  {item.name}
+                </a>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+      <div className="absolute bottom-0 w-64 p-6 border-t border-slate-200">
+        <button 
+          onClick={handleLogout}
+          className="flex items-center w-full px-4 py-3 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+          data-testid="button-admin-logout"
+        >
+          <LogOut className="mr-3 h-4 w-4" />
+          Logout
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,325 @@
+import {
+  users,
+  transactions,
+  referrals,
+  dailyLogins,
+  type User,
+  type UpsertUser,
+  type Transaction,
+  type InsertTransaction,
+  type Referral,
+  type InsertReferral,
+  type DailyLogin,
+  type InsertDailyLogin,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, sql, and, gte, lte } from "drizzle-orm";
+import { randomBytes } from "crypto";
+
+// Interface for storage operations
+export interface IStorage {
+  // User operations
+  getUser(id: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  updateUserBalance(userId: string, amount: string): Promise<void>;
+  updateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void>;
+  updateLoginStreak(userId: string, streak: number, lastLogin: Date): Promise<void>;
+  getAllUsers(): Promise<User[]>;
+  searchUsers(query: string): Promise<User[]>;
+  
+  // Transaction operations
+  createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+  getTransactionsByUser(userId: string): Promise<Transaction[]>;
+  getPendingDeposits(): Promise<Transaction[]>;
+  getPendingWithdrawals(): Promise<Transaction[]>;
+  approveTransaction(transactionId: string, adminId: string, notes?: string): Promise<void>;
+  rejectTransaction(transactionId: string, adminId: string, notes?: string): Promise<void>;
+  getRecentActivity(userId: string, limit?: number): Promise<Transaction[]>;
+  
+  // Referral operations
+  createReferral(referral: InsertReferral): Promise<Referral>;
+  getReferralsByUser(userId: string): Promise<Referral[]>;
+  getUserByReferralCode(code: string): Promise<User | undefined>;
+  
+  // Daily login operations
+  createDailyLogin(dailyLogin: InsertDailyLogin): Promise<DailyLogin>;
+  getLastDailyLogin(userId: string): Promise<DailyLogin | undefined>;
+  getUserDailyLogins(userId: string): Promise<DailyLogin[]>;
+  
+  // Admin operations
+  getAdminStats(): Promise<{
+    totalUsers: number;
+    pendingDeposits: number;
+    pendingWithdrawals: number;
+    totalRevenue: string;
+  }>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    // Generate referral code if not provided
+    if (!userData.referralCode) {
+      userData.referralCode = this.generateReferralCode();
+    }
+
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  async updateUserBalance(userId: string, amount: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        balance: sql`${users.balance} + ${amount}`,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void> {
+    const expiresAt = new Date();
+    expiresAt.setMonth(expiresAt.getMonth() + 1); // 1 month subscription
+
+    await db
+      .update(users)
+      .set({
+        subscriptionPlan: plan,
+        subscriptionExpiresAt: expiresAt,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async updateLoginStreak(userId: string, streak: number, lastLogin: Date): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        loginStreak: streak,
+        lastLoginDate: lastLogin,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async searchUsers(query: string): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .where(sql`${users.username} ILIKE ${'%' + query + '%'} OR ${users.email} ILIKE ${'%' + query + '%'}`)
+      .orderBy(desc(users.createdAt));
+  }
+
+  // Transaction operations
+  async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
+    const [newTransaction] = await db
+      .insert(transactions)
+      .values(transaction)
+      .returning();
+    return newTransaction;
+  }
+
+  async getTransactionsByUser(userId: string): Promise<Transaction[]> {
+    return await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+      .orderBy(desc(transactions.createdAt));
+  }
+
+  async getPendingDeposits(): Promise<Transaction[]> {
+    return await db
+      .select()
+      .from(transactions)
+      .where(and(
+        eq(transactions.type, 'deposit'),
+        eq(transactions.status, 'pending')
+      ))
+      .orderBy(desc(transactions.createdAt));
+  }
+
+  async getPendingWithdrawals(): Promise<Transaction[]> {
+    return await db
+      .select()
+      .from(transactions)
+      .where(and(
+        eq(transactions.type, 'withdrawal'),
+        eq(transactions.status, 'pending')
+      ))
+      .orderBy(desc(transactions.createdAt));
+  }
+
+  async approveTransaction(transactionId: string, adminId: string, notes?: string): Promise<void> {
+    const [transaction] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.id, transactionId));
+
+    if (!transaction) throw new Error('Transaction not found');
+
+    await db
+      .update(transactions)
+      .set({
+        status: 'approved',
+        processedBy: adminId,
+        processedAt: new Date(),
+        adminNotes: notes
+      })
+      .where(eq(transactions.id, transactionId));
+
+    // Update user balance for approved deposits
+    if (transaction.type === 'deposit') {
+      await this.updateUserBalance(transaction.userId, transaction.amount);
+    }
+  }
+
+  async rejectTransaction(transactionId: string, adminId: string, notes?: string): Promise<void> {
+    await db
+      .update(transactions)
+      .set({
+        status: 'rejected',
+        processedBy: adminId,
+        processedAt: new Date(),
+        adminNotes: notes
+      })
+      .where(eq(transactions.id, transactionId));
+  }
+
+  async getRecentActivity(userId: string, limit: number = 10): Promise<Transaction[]> {
+    return await db
+      .select()
+      .from(transactions)
+      .where(and(
+        eq(transactions.userId, userId),
+        eq(transactions.status, 'approved')
+      ))
+      .orderBy(desc(transactions.createdAt))
+      .limit(limit);
+  }
+
+  // Referral operations
+  async createReferral(referral: InsertReferral): Promise<Referral> {
+    const [newReferral] = await db
+      .insert(referrals)
+      .values(referral)
+      .returning();
+    return newReferral;
+  }
+
+  async getReferralsByUser(userId: string): Promise<Referral[]> {
+    return await db
+      .select()
+      .from(referrals)
+      .where(eq(referrals.referrerId, userId))
+      .orderBy(desc(referrals.createdAt));
+  }
+
+  async getUserByReferralCode(code: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.referralCode, code));
+    return user;
+  }
+
+  // Daily login operations
+  async createDailyLogin(dailyLogin: InsertDailyLogin): Promise<DailyLogin> {
+    const [newDailyLogin] = await db
+      .insert(dailyLogins)
+      .values(dailyLogin)
+      .returning();
+    return newDailyLogin;
+  }
+
+  async getLastDailyLogin(userId: string): Promise<DailyLogin | undefined> {
+    const [lastLogin] = await db
+      .select()
+      .from(dailyLogins)
+      .where(eq(dailyLogins.userId, userId))
+      .orderBy(desc(dailyLogins.loginDate))
+      .limit(1);
+    return lastLogin;
+  }
+
+  async getUserDailyLogins(userId: string): Promise<DailyLogin[]> {
+    return await db
+      .select()
+      .from(dailyLogins)
+      .where(eq(dailyLogins.userId, userId))
+      .orderBy(desc(dailyLogins.loginDate));
+  }
+
+  // Admin operations
+  async getAdminStats(): Promise<{
+    totalUsers: number;
+    pendingDeposits: number;
+    pendingWithdrawals: number;
+    totalRevenue: string;
+  }> {
+    const [userCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(users);
+
+    const [depositCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(transactions)
+      .where(and(
+        eq(transactions.type, 'deposit'),
+        eq(transactions.status, 'pending')
+      ));
+
+    const [withdrawalCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(transactions)
+      .where(and(
+        eq(transactions.type, 'withdrawal'),
+        eq(transactions.status, 'pending')
+      ));
+
+    const [revenueResult] = await db
+      .select({ total: sql<string>`COALESCE(SUM(${transactions.amount}), 0)` })
+      .from(transactions)
+      .where(and(
+        eq(transactions.type, 'deposit'),
+        eq(transactions.status, 'approved')
+      ));
+
+    return {
+      totalUsers: userCount.count,
+      pendingDeposits: depositCount.count,
+      pendingWithdrawals: withdrawalCount.count,
+      totalRevenue: revenueResult.total || '0',
+    };
+  }
+
+  private generateReferralCode(): string {
+    return randomBytes(6).toString('hex').toUpperCase();
+  }
+}
+
+export const storage = new DatabaseStorage();
