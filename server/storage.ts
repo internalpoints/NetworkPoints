@@ -79,7 +79,7 @@ export class DatabaseStorage implements IStorage {
     // Generate referral code
     const referralCode = this.generateReferralCode();
     
-    const [user] = await db
+    const result = await db
       .insert(users)
       .values({
         username: userData.username,
@@ -91,7 +91,7 @@ export class DatabaseStorage implements IStorage {
         isActive: true,
       })
       .returning();
-    return user as User;
+    return result[0] as User;
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {

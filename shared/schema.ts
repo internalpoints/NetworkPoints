@@ -31,8 +31,7 @@ export const transactionTypeEnum = pgEnum('transaction_type', ['deposit', 'withd
 export const transactionStatusEnum = pgEnum('transaction_status', ['pending', 'approved', 'rejected']);
 export const userRoleEnum = pgEnum('user_role', ['user', 'admin']);
 
-// User storage table.
-// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+// User storage table for custom authentication
 export const users: any = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
@@ -40,6 +39,7 @@ export const users: any = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   username: varchar("username").unique().notNull(),
+  password: varchar("password").notNull(), // Hashed password for custom auth
   balance: decimal("balance", { precision: 10, scale: 2 }).default('0.00'),
   referralCode: varchar("referral_code").unique().notNull(),
   referredBy: varchar("referred_by").references(() => users.id),
@@ -133,7 +133,19 @@ export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
-  password: true, // Exclude password from direct insertion - it needs hashing
+  referralCode: true, // Auto-generated
+});
+
+// Auth schemas
+export const signupSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters").max(50),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().email("Invalid email").optional(),
+});
+
+export const loginSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
 });
 
 // Admin login schema
@@ -160,6 +172,8 @@ export const insertDailyLoginSchema = createInsertSchema(dailyLogins).omit({
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+export type SignupData = z.infer<typeof signupSchema>;
+export type LoginData = z.infer<typeof loginSchema>;
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type Referral = typeof referrals.$inferSelect;
