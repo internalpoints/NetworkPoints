@@ -1,9 +1,15 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+
+declare module "express-session" {
+  interface SessionData {
+    adminUser?: { username: string; role: string };
+  }
+}
 import multer from "multer";
 import path from "path";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./auth";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -25,13 +31,46 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware - setup custom authentication
-  setupAuth(app);
+  // Auth middleware
+  await setupAuth(app);
+
+  // Simple admin login route
+  app.post('/api/admin/login', async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (username === 'admin' && password === 'admin5426') {
+        // Create admin session
+        req.session.adminUser = { username: 'admin', role: 'admin' };
+        res.json({ success: true, user: { username: 'admin', role: 'admin' } });
+      } else {
+        res.status(401).json({ message: 'Invalid admin credentials' });
+      }
+    } catch (error) {
+      console.error('Admin login error:', error);
+      res.status(500).json({ message: 'Admin login failed' });
+    }
+  });
+
+  // Admin logout route
+  app.post('/api/admin/logout', (req, res) => {
+    delete req.session.adminUser;
+    res.json({ success: true });
+  });
+
+  // Get admin session
+  app.get('/api/admin/user', (req, res) => {
+    if (req.session.adminUser) {
+      res.json(req.session.adminUser);
+    } else {
+      res.status(401).json({ message: 'Not logged in as admin' });
+    }
+  });
 
   // Daily login bonus
   app.post('/api/daily-login', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
       if (!user) {
@@ -119,7 +158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Subscribe to plan
   app.post('/api/subscribe', isAuthenticated, upload.single('paymentProof'), async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user.claims.sub;
       const { plan } = req.body;
       
       const plans = { basic: 10, standard: 25, premium: 100 };
@@ -149,7 +188,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Deposit routes
   app.post('/api/deposit', isAuthenticated, upload.single('paymentProof'), async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user.claims.sub;
       const { amount, description } = req.body;
       
       if (!amount || parseFloat(amount) <= 0) {
@@ -175,7 +214,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Withdrawal routes
   app.post('/api/withdraw', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user.claims.sub;
       const { amount, bankDetails } = req.body;
       
       const user = await storage.getUser(userId);
@@ -216,7 +255,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user transactions
   app.get('/api/transactions', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user.claims.sub;
       const transactions = await storage.getTransactionsByUser(userId);
       res.json(transactions);
     } catch (error) {
@@ -228,7 +267,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get recent activity
   app.get('/api/recent-activity', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user.claims.sub;
       const activity = await storage.getRecentActivity(userId, 10);
       res.json(activity);
     } catch (error) {
@@ -240,7 +279,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Referral routes
   app.get('/api/referrals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user.claims.sub;
       const referrals = await storage.getReferralsByUser(userId);
       res.json(referrals);
     } catch (error) {
@@ -252,7 +291,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin routes
   app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const user = await storage.getUser(req.user.claims.sub);
       if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -267,7 +306,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/admin/users', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const user = await storage.getUser(req.user.claims.sub);
       if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -286,7 +325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/admin/deposits', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const user = await storage.getUser(req.user.claims.sub);
       if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -301,7 +340,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/admin/withdrawals', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const user = await storage.getUser(req.user.claims.sub);
       if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -316,7 +355,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/admin/approve-transaction/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const user = await storage.getUser(req.user.claims.sub);
       if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -334,7 +373,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/admin/reject-transaction/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const user = await storage.getUser(req.user.claims.sub);
       if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -352,7 +391,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/admin/add-points', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const user = await storage.getUser(req.user.claims.sub);
       if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }

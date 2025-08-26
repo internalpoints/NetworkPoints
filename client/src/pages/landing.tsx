@@ -4,7 +4,7 @@ import { ChartLine, Users, Calendar, Crown, Check } from "lucide-react";
 
 export default function Landing() {
   const handleLogin = () => {
-    window.location.href = "/auth";
+    window.location.href = "/api/login";
   };
 
   return (

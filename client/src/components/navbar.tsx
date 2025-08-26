@@ -4,15 +4,15 @@ import { ChartLine } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function Navbar() {
-  const { isAuthenticated, user, logoutMutation } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [, setLocation] = useLocation();
 
   const handleLogin = () => {
-    setLocation("/auth");
+    window.location.href = "/api/login";
   };
 
   const handleLogout = () => {
-    logoutMutation.mutate();
+    window.location.href = "/api/logout";
   };
 
   return (
