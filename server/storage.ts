@@ -92,7 +92,7 @@ export class DatabaseStorage implements IStorage {
         isActive: true,
       })
       .returning();
-    return result[0] as User;
+    return (result as any[])[0] as User;
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {

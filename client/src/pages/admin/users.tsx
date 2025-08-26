@@ -15,7 +15,7 @@ import { Users, Search, Plus, Minus, Edit, MonitorPause, DollarSign, User as Use
 
 export default function AdminUsers() {
   const { toast } = useToast();
-  const { isAdminAuthenticated, isLoading, adminUser } = useAdminAuth();
+  const { isAdminAuthenticated, isLoading } = useAdminAuth();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState<any>(null);
