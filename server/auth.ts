@@ -87,7 +87,7 @@ export function setupAuth(app: Express) {
 
   app.post("/api/register", async (req, res) => {
     try {
-      const { username, email, password } = req.body;
+      const { username, email, password, referralCode } = req.body;
       
       // Check if username already exists
       const existingUser = await storage.getUserByUsername(username);
@@ -103,13 +103,33 @@ export function setupAuth(app: Express) {
         }
       }
 
+      // Check if referral code is valid
+      let referrer = null;
+      if (referralCode) {
+        referrer = await storage.getUserByReferralCode(referralCode);
+        if (!referrer) {
+          return res.status(400).json({ message: "Invalid referral code" });
+        }
+      }
+
       // Hash password and create user
       const hashedPassword = await hashPassword(password);
       const user = await storage.createUser({
         username,
         email,
         password: hashedPassword,
+        referredBy: referrer?.id,
       });
+
+      // Create referral record if user was referred
+      if (referrer) {
+        await storage.createReferral({
+          referrerId: referrer.id,
+          referredUserId: user.id,
+          commissionAmount: '5.00', // $5 commission for referrals
+          commissionPaid: false,
+        });
+      }
 
       // Auto-login after registration
       req.login(user, (err) => {

@@ -77,6 +77,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
+      // Check if user has an active subscription
+      if (!user.subscriptionPlan || !user.subscriptionExpiresAt) {
+        return res.status(403).json({ message: "You need an active subscription to claim daily bonuses" });
+      }
+
+      // Check if subscription is still active
+      const now = new Date();
+      if (new Date(user.subscriptionExpiresAt) < now) {
+        return res.status(403).json({ message: "Your subscription has expired. Please renew to claim daily bonuses" });
+      }
+
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       

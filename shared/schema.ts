@@ -141,6 +141,7 @@ export const signupSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters").max(50),
   password: z.string().min(6, "Password must be at least 6 characters"),
   email: z.string().email("Invalid email").optional(),
+  referralCode: z.string().optional(),
 });
 
 export const loginSchema = z.object({

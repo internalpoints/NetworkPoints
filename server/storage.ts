@@ -22,7 +22,8 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
-  createUser(user: { username: string; email?: string; password: string }): Promise<User>;
+  getUserByReferralCode(referralCode: string): Promise<User | undefined>;
+  createUser(user: { username: string; email?: string; password: string; referredBy?: string }): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserBalance(userId: string, amount: string): Promise<void>;
   updateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void>;
@@ -76,7 +77,12 @@ export class DatabaseStorage implements IStorage {
     return user as User | undefined;
   }
 
-  async createUser(userData: { username: string; email?: string; password: string }): Promise<User> {
+  async getUserByReferralCode(referralCode: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.referralCode, referralCode));
+    return user as User | undefined;
+  }
+
+  async createUser(userData: { username: string; email?: string; password: string; referredBy?: string }): Promise<User> {
     // Generate referral code
     const referralCode = this.generateReferralCode();
     
@@ -87,6 +93,7 @@ export class DatabaseStorage implements IStorage {
         email: userData.email,
         password: userData.password,
         referralCode,
+        referredBy: userData.referredBy,
         role: 'user',
         balance: '0.00',
         isActive: true,
@@ -278,13 +285,6 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(referrals.createdAt));
   }
 
-  async getUserByReferralCode(code: string): Promise<User | undefined> {
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.referralCode, code));
-    return user as User | undefined;
-  }
 
   // Daily login operations
   async createDailyLogin(dailyLogin: InsertDailyLogin): Promise<DailyLogin> {

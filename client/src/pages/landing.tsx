@@ -36,6 +36,7 @@ export default function Landing() {
       username: "",
       email: "",
       password: "",
+      referralCode: "",
     },
   });
 
@@ -191,6 +192,19 @@ export default function Landing() {
                               <FormLabel>Password</FormLabel>
                               <FormControl>
                                 <Input type="password" placeholder="Create a password" {...field} data-testid="input-signup-password" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={signupForm.control}
+                          name="referralCode"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Referral Code (Optional)</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Enter referral code if you have one" {...field} data-testid="input-signup-referral" />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
