@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import type { Transaction } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import AdminSidebar from "@/components/admin-sidebar";
 import { Users, Clock, AlertTriangle, DollarSign } from "lucide-react";
@@ -26,17 +27,17 @@ export default function AdminDashboard() {
     }
   }, [isAuthenticated, isLoading, user, toast]);
 
-  const { data: stats, isLoading: loadingStats } = useQuery({
+  const { data: stats, isLoading: loadingStats } = useQuery<any>({
     queryKey: ["/api/admin/stats"],
     retry: false,
   });
 
-  const { data: pendingDeposits } = useQuery({
+  const { data: pendingDeposits } = useQuery<Transaction[]>({
     queryKey: ["/api/admin/deposits"],
     retry: false,
   });
 
-  const { data: pendingWithdrawals } = useQuery({
+  const { data: pendingWithdrawals } = useQuery<Transaction[]>({
     queryKey: ["/api/admin/withdrawals"],
     retry: false,
   });

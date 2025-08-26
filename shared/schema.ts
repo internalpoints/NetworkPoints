@@ -34,7 +34,7 @@ export const userRoleEnum = pgEnum('user_role', ['user', 'admin']);
 
 // User storage table.
 // (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
-export const users = pgTable("users", {
+export const users: any = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
   firstName: varchar("first_name"),
@@ -87,7 +87,7 @@ export const dailyLogins = pgTable("daily_logins", {
 });
 
 // Relations
-export const usersRelations = relations(users, ({ many, one }) => ({
+export const usersRelations = relations(users, ({ many, one }): any => ({
   transactions: many(transactions),
   referralsGiven: many(referrals, { relationName: "referrer" }),
   referralsReceived: many(referrals, { relationName: "referred" }),

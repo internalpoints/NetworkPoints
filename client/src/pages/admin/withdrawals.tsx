@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
+import type { Transaction } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,7 +35,7 @@ export default function AdminWithdrawals() {
     }
   }, [isAuthenticated, isLoading, user, toast]);
 
-  const { data: withdrawals, isLoading: loadingWithdrawals } = useQuery({
+  const { data: withdrawals, isLoading: loadingWithdrawals } = useQuery<Transaction[]>({
     queryKey: ["/api/admin/withdrawals"],
     retry: false,
   });

@@ -86,7 +86,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let canClaim = true;
       let newStreak = 1;
       
-      if (lastLogin) {
+      if (lastLogin && lastLogin.loginDate) {
         const lastLoginDate = new Date(lastLogin.loginDate);
         lastLoginDate.setHours(0, 0, 0, 0);
         

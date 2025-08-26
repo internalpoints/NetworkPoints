@@ -4,13 +4,14 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
+import type { User } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import AdminSidebar from "@/components/admin-sidebar";
-import { Users, Search, Plus, Edit, MonitorPause, DollarSign, User } from "lucide-react";
+import { Users, Search, Plus, Edit, MonitorPause, DollarSign, User as UserIcon } from "lucide-react";
 
 export default function AdminUsers() {
   const { toast } = useToast();
@@ -37,8 +38,7 @@ export default function AdminUsers() {
     }
   }, [isAuthenticated, isLoading, user, toast]);
 
-  const { data: users, isLoading: loadingUsers } = useQuery({
-    queryKey: ["/api/admin/users", searchQuery],
+  const { data: users, isLoading: loadingUsers } = useQuery<User[]>({
     queryKey: searchQuery ? ["/api/admin/users", { search: searchQuery }] : ["/api/admin/users"],
     retry: false,
   });
@@ -261,7 +261,7 @@ export default function AdminUsers() {
                             <td className="py-4 px-6">
                               <div className="flex items-center">
                                 <div className="bg-primary/10 w-8 h-8 rounded-full flex items-center justify-center mr-3">
-                                  <User className="text-primary text-sm" />
+                                  <UserIcon className="text-primary text-sm" />
                                 </div>
                                 <div>
                                   <span className="font-medium text-slate-900" data-testid={`text-username-${user.id}`}>

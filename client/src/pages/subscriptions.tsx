@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
+import type { Transaction } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +34,7 @@ export default function Subscriptions() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: plans } = useQuery({
+  const { data: plans } = useQuery<any[]>({
     queryKey: ["/api/subscription-plans"],
     retry: false,
   });

@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
+import type { Transaction } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Sidebar from "@/components/sidebar";
@@ -29,7 +30,7 @@ export default function Dashboard() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: recentActivity, isLoading: loadingActivity } = useQuery({
+  const { data: recentActivity, isLoading: loadingActivity } = useQuery<Transaction[]>({
     queryKey: ["/api/recent-activity"],
     retry: false,
   });

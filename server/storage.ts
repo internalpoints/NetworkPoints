@@ -60,12 +60,12 @@ export class DatabaseStorage implements IStorage {
   // User operations
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    return user as User | undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user;
+    return user as User | undefined;
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
@@ -74,7 +74,7 @@ export class DatabaseStorage implements IStorage {
       userData.referralCode = this.generateReferralCode();
     }
 
-    const [user] = await db
+    const result = await db
       .insert(users)
       .values(userData)
       .onConflictDoUpdate({
@@ -85,7 +85,7 @@ export class DatabaseStorage implements IStorage {
         },
       })
       .returning();
-    return user;
+    return (result as any[])[0] as User;
   }
 
   async updateUserBalance(userId: string, amount: string): Promise<void> {
@@ -124,15 +124,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllUsers(): Promise<User[]> {
-    return await db.select().from(users).orderBy(desc(users.createdAt));
+    const result = await db.select().from(users).orderBy(desc(users.createdAt));
+    return result as User[];
   }
 
   async searchUsers(query: string): Promise<User[]> {
-    return await db
+    const result = await db
       .select()
       .from(users)
       .where(sql`${users.username} ILIKE ${'%' + query + '%'} OR ${users.email} ILIKE ${'%' + query + '%'}`)
       .orderBy(desc(users.createdAt));
+    return result as User[];
   }
 
   // Transaction operations
@@ -244,7 +246,7 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(users)
       .where(eq(users.referralCode, code));
-    return user;
+    return user as User | undefined;
   }
 
   // Daily login operations

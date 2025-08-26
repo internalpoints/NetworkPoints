@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import type { Referral } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Sidebar from "@/components/sidebar";
@@ -27,7 +28,7 @@ export default function Referrals() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: referrals, isLoading: loadingReferrals } = useQuery({
+  const { data: referrals, isLoading: loadingReferrals } = useQuery<Referral[]>({
     queryKey: ["/api/referrals"],
     retry: false,
   });
