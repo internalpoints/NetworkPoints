@@ -40,16 +40,19 @@ export default function Sidebar() {
             const isActive = location === item.href || (item.href !== '/' && location.startsWith(item.href));
             
             return (
-              <Link key={item.name} href={item.href}>
-                <a className={cn(
+              <Link 
+                key={item.name} 
+                href={item.href}
+                className={cn(
                   "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors",
                   isActive
                     ? "text-primary bg-primary/10"
                     : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                )} data-testid={`nav-link-${item.name.toLowerCase()}`}>
-                  <Icon className="mr-3 h-4 w-4" />
-                  {item.name}
-                </a>
+                )} 
+                data-testid={`nav-link-${item.name.toLowerCase()}`}
+              >
+                <Icon className="mr-3 h-4 w-4" />
+                {item.name}
               </Link>
             );
           })}

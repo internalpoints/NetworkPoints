@@ -12,8 +12,18 @@ const navigation = [
 export default function AdminSidebar() {
   const [location] = useLocation();
 
-  const handleLogout = () => {
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    try {
+      const response = await fetch("/api/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+      if (response.ok) {
+        window.location.href = "/";
+      }
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
   };
 
   return (
@@ -29,16 +39,19 @@ export default function AdminSidebar() {
             const isActive = location === item.href || (item.href !== '/' && location.startsWith(item.href));
             
             return (
-              <Link key={item.name} href={item.href}>
-                <a className={cn(
+              <Link 
+                key={item.name} 
+                href={item.href}
+                className={cn(
                   "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors",
                   isActive
                     ? "text-red-500 bg-red-500/10"
                     : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                )} data-testid={`admin-nav-link-${item.name.toLowerCase()}`}>
-                  <Icon className="mr-3 h-4 w-4" />
-                  {item.name}
-                </a>
+                )} 
+                data-testid={`admin-nav-link-${item.name.toLowerCase()}`}
+              >
+                <Icon className="mr-3 h-4 w-4" />
+                {item.name}
               </Link>
             );
           })}
