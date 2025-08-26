@@ -14,7 +14,7 @@ import { Clock, Check, X, Eye, University, DollarSign, AlertTriangle } from "luc
 
 export default function AdminWithdrawals() {
   const { toast } = useToast();
-  const { isAdminAuthenticated, isLoading, adminUser } = useAdminAuth();
+  const { isAdminAuthenticated, isLoading } = useAdminAuth();
   const queryClient = useQueryClient();
   const [selectedWithdrawal, setSelectedWithdrawal] = useState<any>(null);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
@@ -38,6 +38,7 @@ export default function AdminWithdrawals() {
   const { data: withdrawals, isLoading: loadingWithdrawals } = useQuery<Transaction[]>({
     queryKey: ["/api/admin/withdrawals"],
     retry: false,
+    refetchInterval: 5000, // Auto-refresh every 5 seconds
   });
 
   const approveMutation = useMutation({

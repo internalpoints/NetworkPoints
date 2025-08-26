@@ -14,7 +14,7 @@ import { Clock, Check, X, Eye, DollarSign, User } from "lucide-react";
 
 export default function AdminDeposits() {
   const { toast } = useToast();
-  const { isAdminAuthenticated, isLoading, adminUser } = useAdminAuth();
+  const { isAdminAuthenticated, isLoading } = useAdminAuth();
   const queryClient = useQueryClient();
   const [selectedDeposit, setSelectedDeposit] = useState<any>(null);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
@@ -38,6 +38,7 @@ export default function AdminDeposits() {
   const { data: deposits, isLoading: loadingDeposits } = useQuery<Transaction[]>({
     queryKey: ["/api/admin/deposits"],
     retry: false,
+    refetchInterval: 5000, // Auto-refresh every 5 seconds
   });
 
   const approveMutation = useMutation({
