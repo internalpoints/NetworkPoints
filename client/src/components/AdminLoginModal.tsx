@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAuth } from "@/hooks/useAuth";
 import { Eye, EyeOff, X } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -25,7 +25,7 @@ interface AdminLoginModalProps {
 
 export default function AdminLoginModal({ isOpen, onClose, onSuccess }: AdminLoginModalProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const { loginMutation } = useAdminAuth();
+  const { loginMutation } = useAuth();
 
   const form = useForm<AdminLoginData>({
     resolver: zodResolver(adminLoginSchema),

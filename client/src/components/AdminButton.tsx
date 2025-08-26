@@ -3,11 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Shield } from "lucide-react";
 import AdminLoginModal from "./AdminLoginModal";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
 
 export default function AdminButton() {
   const [showModal, setShowModal] = useState(false);
-  const { isAdminAuthenticated, logoutMutation } = useAdminAuth();
+  const { isAdminAuthenticated } = useAdminAuth();
+  const { logoutMutation } = useAuth();
   const [, setLocation] = useLocation();
 
   const handleAdminSuccess = () => {
