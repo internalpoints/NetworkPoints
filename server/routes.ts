@@ -10,6 +10,7 @@ import multer from "multer";
 import path from "path";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./auth";
+import { initializeDatabase } from "./initDatabase";
 import { insertTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -31,6 +32,9 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize database with admin user
+  await initializeDatabase();
+  
   // Auth middleware
   await setupAuth(app);
 
