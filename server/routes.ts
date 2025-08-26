@@ -415,6 +415,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin subtract points
+  app.post('/api/admin/subtract-points', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { userId, amount, description } = req.body;
+      const negativeAmount = `-${amount}`;
+
+      await storage.updateUserBalance(userId, negativeAmount);
+      
+      await storage.createTransaction({
+        userId,
+        type: 'withdrawal',
+        amount: amount,
+        status: 'approved',
+        description: description || 'Manual points removal by admin'
+      });
+
+      res.json({ message: "Points removed successfully" });
+    } catch (error) {
+      console.error("Subtract points error:", error);
+      res.status(500).json({ message: "Failed to subtract points" });
+    }
+  });
+
+  // Admin toggle user status
+  app.post('/api/admin/toggle-user-status', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { userId, isActive } = req.body;
+      
+      await storage.updateUserStatus(userId, isActive);
+
+      res.json({ message: `User ${isActive ? 'activated' : 'suspended'} successfully` });
+    } catch (error) {
+      console.error("Toggle user status error:", error);
+      res.status(500).json({ message: "Failed to update user status" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

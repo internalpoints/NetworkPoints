@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import AdminSidebar from "@/components/admin-sidebar";
-import { Users, Search, Plus, Edit, MonitorPause, DollarSign, User as UserIcon } from "lucide-react";
+import { Users, Search, Plus, Minus, Edit, MonitorPause, DollarSign, User as UserIcon } from "lucide-react";
 
 export default function AdminUsers() {
   const { toast } = useToast();
@@ -22,6 +22,8 @@ export default function AdminUsers() {
   const [pointsAmount, setPointsAmount] = useState('');
   const [pointsDescription, setPointsDescription] = useState('');
   const [showAddPointsDialog, setShowAddPointsDialog] = useState(false);
+  const [showSubtractPointsDialog, setShowSubtractPointsDialog] = useState(false);
+  const [editPauseUserId, setEditPauseUserId] = useState<string | null>(null);
 
   // Redirect to home if not authenticated as admin
   useEffect(() => {
@@ -41,6 +43,65 @@ export default function AdminUsers() {
   const { data: users, isLoading: loadingUsers } = useQuery<User[]>({
     queryKey: searchQuery ? ["/api/admin/users", { search: searchQuery }] : ["/api/admin/users"],
     retry: false,
+  });
+
+  const subtractPointsMutation = useMutation({
+    mutationFn: async ({ userId, amount, description }: { 
+      userId: string; 
+      amount: string; 
+      description: string;
+    }) => {
+      await apiRequest("POST", "/api/admin/subtract-points", { userId, amount, description });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Points removed successfully!",
+      });
+      setShowSubtractPointsDialog(false);
+      setSelectedUser(null);
+      setPointsAmount('');
+      setPointsDescription('');
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to subtract points",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleUserStatusMutation = useMutation({
+    mutationFn: async ({ userId, isActive }: { userId: string; isActive: boolean }) => {
+      await apiRequest("POST", "/api/admin/toggle-user-status", { userId, isActive });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "User status updated successfully!",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update user status",
+        variant: "destructive",
+      });
+    },
   });
 
   const addPointsMutation = useMutation({
@@ -89,7 +150,16 @@ export default function AdminUsers() {
 
   const openAddPointsDialog = (user: any) => {
     setSelectedUser(user);
+    setPointsAmount('');
+    setPointsDescription('');
     setShowAddPointsDialog(true);
+  };
+
+  const openSubtractPointsDialog = (user: any) => {
+    setSelectedUser(user);
+    setPointsAmount('');
+    setPointsDescription('');
+    setShowSubtractPointsDialog(true);
   };
 
   const handleAddPoints = () => {
@@ -106,6 +176,30 @@ export default function AdminUsers() {
       userId: selectedUser.id,
       amount: pointsAmount,
       description: pointsDescription || `Manual points addition by admin`
+    });
+  };
+
+  const handleSubtractPoints = () => {
+    if (!selectedUser || !pointsAmount || parseFloat(pointsAmount) <= 0) {
+      toast({
+        title: "Error",
+        description: "Please enter a valid amount",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    subtractPointsMutation.mutate({
+      userId: selectedUser.id,
+      amount: pointsAmount,
+      description: pointsDescription || `Manual points removal by admin`
+    });
+  };
+
+  const handleToggleUserStatus = (user: any) => {
+    toggleUserStatusMutation.mutate({
+      userId: user.id,
+      isActive: !user.isActive
     });
   };
 
@@ -196,6 +290,65 @@ export default function AdminUsers() {
                         onClick={() => setShowAddPointsDialog(false)}
                         className="flex-1"
                         data-testid="button-cancel-add-points"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+
+              {/* Subtract Points Dialog */}
+              <Dialog open={showSubtractPointsDialog} onOpenChange={setShowSubtractPointsDialog}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Remove Points from User</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    {selectedUser && (
+                      <div className="bg-slate-50 p-3 rounded-lg">
+                        <p className="font-medium text-slate-900">{selectedUser.username}</p>
+                        <p className="text-sm text-slate-600">Current Balance: ${parseFloat(selectedUser.balance || '0').toFixed(2)}</p>
+                      </div>
+                    )}
+                    <div>
+                      <Label htmlFor="subtract-points-amount">Amount to Remove ($)</Label>
+                      <Input
+                        id="subtract-points-amount"
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={pointsAmount}
+                        onChange={(e) => setPointsAmount(e.target.value)}
+                        placeholder="0.00"
+                        data-testid="input-subtract-points-amount"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="subtract-points-description">Description</Label>
+                      <Input
+                        id="subtract-points-description"
+                        value={pointsDescription}
+                        onChange={(e) => setPointsDescription(e.target.value)}
+                        placeholder="Reason for removing points"
+                        data-testid="input-subtract-points-description"
+                      />
+                    </div>
+                    <div className="flex space-x-2 pt-4">
+                      <Button 
+                        onClick={handleSubtractPoints}
+                        disabled={subtractPointsMutation.isPending}
+                        variant="destructive"
+                        className="flex-1"
+                        data-testid="button-confirm-subtract-points"
+                      >
+                        {subtractPointsMutation.isPending ? "Removing..." : "Remove Points"}
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        onClick={() => setShowSubtractPointsDialog(false)}
+                        className="flex-1"
+                        data-testid="button-cancel-subtract-points"
                       >
                         Cancel
                       </Button>
@@ -302,26 +455,29 @@ export default function AdminUsers() {
                                   className="text-green-600 hover:text-green-700"
                                   data-testid={`button-add-points-${user.id}`}
                                 >
-                                  <DollarSign className="w-4 h-4 mr-1" />
-                                  Add Points
+                                  <Plus className="w-4 h-4 mr-1" />
+                                  Add
                                 </Button>
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="text-slate-600 hover:text-slate-700"
-                                  data-testid={`button-edit-${user.id}`}
+                                  onClick={() => openSubtractPointsDialog(user)}
+                                  className="text-orange-600 hover:text-orange-700"
+                                  data-testid={`button-subtract-points-${user.id}`}
                                 >
-                                  <Edit className="w-4 h-4 mr-1" />
-                                  Edit
+                                  <Minus className="w-4 h-4 mr-1" />
+                                  Remove
                                 </Button>
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="text-red-600 hover:text-red-700"
+                                  onClick={() => handleToggleUserStatus(user)}
+                                  disabled={toggleUserStatusMutation.isPending && editPauseUserId === user.id}
+                                  className={user.isActive ? "text-red-600 hover:text-red-700" : "text-green-600 hover:text-green-700"}
                                   data-testid={`button-suspend-${user.id}`}
                                 >
                                   <MonitorPause className="w-4 h-4 mr-1" />
-                                  {user.isActive ? 'MonitorPause' : 'Activate'}
+                                  {user.isActive ? 'Suspend' : 'Activate'}
                                 </Button>
                               </div>
                             </td>

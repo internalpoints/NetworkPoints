@@ -27,6 +27,7 @@ export interface IStorage {
   updateUserBalance(userId: string, amount: string): Promise<void>;
   updateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void>;
   updateLoginStreak(userId: string, streak: number, lastLogin: Date): Promise<void>;
+  updateUserStatus(userId: string, isActive: boolean): Promise<void>;
   getAllUsers(): Promise<User[]>;
   searchUsers(query: string): Promise<User[]>;
   
@@ -144,6 +145,16 @@ export class DatabaseStorage implements IStorage {
       .set({
         loginStreak: streak,
         lastLoginDate: lastLogin,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserStatus(userId: string, isActive: boolean): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        isActive: isActive,
         updatedAt: new Date()
       })
       .where(eq(users.id, userId));
