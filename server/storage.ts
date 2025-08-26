@@ -21,6 +21,8 @@ export interface IStorage {
   // User operations
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: { username: string; email?: string; password: string }): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserBalance(userId: string, amount: string): Promise<void>;
   updateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void>;
@@ -66,6 +68,30 @@ export class DatabaseStorage implements IStorage {
   async getUserByUsername(username: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.username, username));
     return user as User | undefined;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user as User | undefined;
+  }
+
+  async createUser(userData: { username: string; email?: string; password: string }): Promise<User> {
+    // Generate referral code
+    const referralCode = this.generateReferralCode();
+    
+    const [user] = await db
+      .insert(users)
+      .values({
+        username: userData.username,
+        email: userData.email,
+        password: userData.password,
+        referralCode,
+        role: 'user',
+        balance: '0.00',
+        isActive: true,
+      })
+      .returning();
+    return user as User;
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {

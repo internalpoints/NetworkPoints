@@ -14,8 +14,7 @@ import {
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Session storage table.
-// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+// Session storage table for custom authentication
 export const sessions = pgTable(
   "sessions",
   {
@@ -32,15 +31,15 @@ export const transactionTypeEnum = pgEnum('transaction_type', ['deposit', 'withd
 export const transactionStatusEnum = pgEnum('transaction_status', ['pending', 'approved', 'rejected']);
 export const userRoleEnum = pgEnum('user_role', ['user', 'admin']);
 
-// User storage table.
-// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+// User storage table for custom authentication
 export const users: any = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: varchar("username").unique().notNull(),
   email: varchar("email").unique(),
+  password: varchar("password").notNull(),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  username: varchar("username").unique().notNull(),
   balance: decimal("balance", { precision: 10, scale: 2 }).default('0.00'),
   referralCode: varchar("referral_code").unique().notNull(),
   referredBy: varchar("referred_by").references(() => users.id),
@@ -134,6 +133,23 @@ export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  password: true, // Exclude password from direct insertion - it needs hashing
+});
+
+export const registerUserSchema = createInsertSchema(users).pick({
+  username: true,
+  email: true,
+  password: true,
+}).extend({
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+export const loginUserSchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
 });
 
 export const insertTransactionSchema = createInsertSchema(transactions).omit({
