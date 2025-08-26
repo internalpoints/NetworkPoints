@@ -34,7 +34,12 @@ function Router() {
     <>
       <Switch>
         {!isAuthenticated ? (
-          <Route path="/" component={Landing} />
+          <>
+            <Route path="/" component={Landing} />
+            <Route path="/admin" component={Landing} />
+            <Route path="/admin/:rest*" component={Landing} />
+            <Route component={NotFound} />
+          </>
         ) : isAdminAuthenticated ? (
           <>
             <Route path="/admin/dashboard" component={AdminDashboard} />
@@ -42,6 +47,7 @@ function Router() {
             <Route path="/admin/deposits" component={AdminDeposits} />
             <Route path="/admin/withdrawals" component={AdminWithdrawals} />
             <Route path="/" component={AdminDashboard} />
+            <Route component={NotFound} />
           </>
         ) : (
           <>
@@ -50,9 +56,9 @@ function Router() {
             <Route path="/deposit" component={Deposit} />
             <Route path="/withdraw" component={Withdraw} />
             <Route path="/referrals" component={Referrals} />
+            <Route component={NotFound} />
           </>
         )}
-        <Route component={NotFound} />
       </Switch>
       
       {/* Admin button appears on all pages */}

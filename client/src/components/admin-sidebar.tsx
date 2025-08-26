@@ -19,7 +19,8 @@ export default function AdminSidebar() {
         credentials: "include",
       });
       if (response.ok) {
-        window.location.href = "/";
+        // Force a complete page reload to clear all state and redirect to landing
+        window.location.replace("/");
       }
     } catch (error) {
       console.error("Logout error:", error);
