@@ -1,4 +1,4 @@
-import { useAuth } from "@/hooks/useAuth";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
@@ -14,26 +14,26 @@ import { Clock, Check, X, Eye, University, DollarSign, AlertTriangle } from "luc
 
 export default function AdminWithdrawals() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAdminAuthenticated, isLoading, adminUser } = useAdminAuth();
   const queryClient = useQueryClient();
   const [selectedWithdrawal, setSelectedWithdrawal] = useState<any>(null);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [adminNotes, setAdminNotes] = useState('');
 
-  // Redirect to home if not authenticated or not admin
+  // Redirect to home if not authenticated as admin
   useEffect(() => {
-    if (!isLoading && (!isAuthenticated || user?.role !== 'admin')) {
+    if (!isLoading && !isAdminAuthenticated) {
       toast({
         title: "Unauthorized",
         description: "Admin access required",
         variant: "destructive",
       });
       setTimeout(() => {
-        window.location.href = "/api/login";
+        window.location.href = "/";
       }, 500);
       return;
     }
-  }, [isAuthenticated, isLoading, user, toast]);
+  }, [isAdminAuthenticated, isLoading, toast]);
 
   const { data: withdrawals, isLoading: loadingWithdrawals } = useQuery<Transaction[]>({
     queryKey: ["/api/admin/withdrawals"],
@@ -123,7 +123,7 @@ export default function AdminWithdrawals() {
     rejectMutation.mutate({ transactionId, notes });
   };
 
-  if (isLoading || !user || user.role !== 'admin') {
+  if (isLoading || !isAdminAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>

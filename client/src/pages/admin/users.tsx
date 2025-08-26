@@ -1,4 +1,4 @@
-import { useAuth } from "@/hooks/useAuth";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
@@ -15,7 +15,7 @@ import { Users, Search, Plus, Edit, MonitorPause, DollarSign, User as UserIcon }
 
 export default function AdminUsers() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAdminAuthenticated, isLoading, adminUser } = useAdminAuth();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState<any>(null);
@@ -23,20 +23,20 @@ export default function AdminUsers() {
   const [pointsDescription, setPointsDescription] = useState('');
   const [showAddPointsDialog, setShowAddPointsDialog] = useState(false);
 
-  // Redirect to home if not authenticated or not admin
+  // Redirect to home if not authenticated as admin
   useEffect(() => {
-    if (!isLoading && (!isAuthenticated || user?.role !== 'admin')) {
+    if (!isLoading && !isAdminAuthenticated) {
       toast({
         title: "Unauthorized",
         description: "Admin access required",
         variant: "destructive",
       });
       setTimeout(() => {
-        window.location.href = "/api/login";
+        window.location.href = "/";
       }, 500);
       return;
     }
-  }, [isAuthenticated, isLoading, user, toast]);
+  }, [isAdminAuthenticated, isLoading, toast]);
 
   const { data: users, isLoading: loadingUsers } = useQuery<User[]>({
     queryKey: searchQuery ? ["/api/admin/users", { search: searchQuery }] : ["/api/admin/users"],
@@ -118,7 +118,7 @@ export default function AdminUsers() {
     }
   };
 
-  if (isLoading || !user || user.role !== 'admin') {
+  if (isLoading || !isAdminAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>

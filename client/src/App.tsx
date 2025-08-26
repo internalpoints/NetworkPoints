@@ -37,15 +37,11 @@ function Router() {
           <Route path="/" component={Landing} />
         ) : isAdminAuthenticated ? (
           <>
-            <Route path="/" component={AdminDashboard} />
+            <Route path="/admin/dashboard" component={AdminDashboard} />
             <Route path="/admin/users" component={AdminUsers} />
             <Route path="/admin/deposits" component={AdminDeposits} />
             <Route path="/admin/withdrawals" component={AdminWithdrawals} />
-            <Route path="/dashboard" component={Dashboard} />
-            <Route path="/subscriptions" component={Subscriptions} />
-            <Route path="/deposit" component={Deposit} />
-            <Route path="/withdraw" component={Withdraw} />
-            <Route path="/referrals" component={Referrals} />
+            <Route path="/" component={AdminDashboard} />
           </>
         ) : (
           <>

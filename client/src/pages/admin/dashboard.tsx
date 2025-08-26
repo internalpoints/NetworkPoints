@@ -1,4 +1,4 @@
-import { useAuth } from "@/hooks/useAuth";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
@@ -10,22 +10,22 @@ import { Users, Clock, AlertTriangle, DollarSign } from "lucide-react";
 
 export default function AdminDashboard() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAdminAuthenticated, isLoading, adminUser } = useAdminAuth();
 
-  // Redirect to home if not authenticated or not admin
+  // Redirect to home if not authenticated as admin
   useEffect(() => {
-    if (!isLoading && (!isAuthenticated || user?.role !== 'admin')) {
+    if (!isLoading && !isAdminAuthenticated) {
       toast({
         title: "Unauthorized",
         description: "Admin access required",
         variant: "destructive",
       });
       setTimeout(() => {
-        window.location.href = "/api/login";
+        window.location.href = "/";
       }, 500);
       return;
     }
-  }, [isAuthenticated, isLoading, user, toast]);
+  }, [isAdminAuthenticated, isLoading, toast]);
 
   const { data: stats, isLoading: loadingStats } = useQuery<any>({
     queryKey: ["/api/admin/stats"],
@@ -42,7 +42,7 @@ export default function AdminDashboard() {
     retry: false,
   });
 
-  if (isLoading || !user || user.role !== 'admin') {
+  if (isLoading || !isAdminAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
