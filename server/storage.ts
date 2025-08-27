@@ -138,7 +138,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId));
   }
 
-  async updateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void> {
+  async activateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void> {
     const expiresAt = new Date();
     expiresAt.setMonth(expiresAt.getMonth() + 1); // 1 month subscription
 
@@ -329,8 +329,8 @@ export class DatabaseStorage implements IStorage {
         type: 'daily_bonus',
         amount: d.pointsEarned,
         status: 'completed',
-        description: `Daily bonus (Streak: ${d.streakCount})`,
-        createdAt: d.createdAt
+        description: `Daily bonus (Streak: ${d.streakDay})`,
+        createdAt: d.loginDate
       })),
       ...referralsList.map(r => ({
         id: r.id,

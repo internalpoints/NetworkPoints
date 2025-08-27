@@ -202,11 +202,11 @@ export default function Dashboard() {
                             {activity.type === 'deposit' ? 'Deposit' : 
                              activity.type === 'withdrawal' ? 'Withdrawal' :
                              activity.type === 'daily_bonus' ? 'Daily Bonus' :
-                             activity.type === 'referral' ? 'Referral Commission' : 
+                             activity.type === 'referral' || activity.type === 'referral_commission' ? 'Referral Commission' : 
                              activity.type}
                           </p>
                           <p className="text-xs text-slate-500">
-                            {new Date(activity.createdAt).toLocaleDateString()}
+                            {activity.createdAt ? new Date(activity.createdAt).toLocaleDateString() : 'N/A'}
                           </p>
                         </div>
                         <div className="text-right">
@@ -278,7 +278,7 @@ export default function Dashboard() {
                         <Copy className="h-4 w-4 sm:mr-1" />
                         <span className="hidden sm:inline">Copy</span>
                       </Button>
-                      {navigator.share && (
+                      {navigator.share !== undefined && (
                         <Button 
                           size="sm" 
                           variant="outline" 
