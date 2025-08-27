@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { getErrorMessage } from "@/lib/errorMessages";
 import { apiRequest } from "@/lib/queryClient";
 import type { Transaction } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
@@ -83,7 +84,7 @@ export default function Subscriptions() {
       }
       toast({
         title: "Error",
-        description: error.message || "Failed to submit subscription",
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     },

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { getErrorMessage } from "@/lib/errorMessages";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,7 +85,7 @@ export default function Deposit() {
       }
       toast({
         title: "Error",
-        description: error.message || "Failed to submit deposit",
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     },

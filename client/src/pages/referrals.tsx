@@ -28,7 +28,12 @@ export default function Referrals() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: referrals, isLoading: loadingReferrals } = useQuery<Referral[]>({
+  const { data: referralData, isLoading: loadingReferrals } = useQuery<{
+    completed: Referral[];
+    pending: any[];
+    totalCount: number;
+    pendingCount: number;
+  }>({
     queryKey: ["/api/referrals"],
     retry: false,
   });
@@ -73,7 +78,10 @@ export default function Referrals() {
     );
   }
 
-  const totalReferrals = referrals?.length || 0;
+  const referrals = referralData?.completed || [];
+  const pendingReferrals = referralData?.pending || [];
+  const totalReferrals = referralData?.totalCount || 0;
+  const totalPending = referralData?.pendingCount || 0;
   const totalCommissions = referrals?.reduce((sum: number, ref: any) => sum + parseFloat(ref.commissionAmount || '0'), 0) || 0;
 
   return (
@@ -94,10 +102,15 @@ export default function Referrals() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-slate-600 mb-1">Total Referrals</p>
+                      <p className="text-sm text-slate-600 mb-1">Completed Referrals</p>
                       <p className="text-3xl font-bold text-slate-900" data-testid="text-total-referrals">
                         {totalReferrals}
                       </p>
+                      {totalPending > 0 && (
+                        <p className="text-xs text-amber-600 mt-1">
+                          {totalPending} pending subscription{totalPending !== 1 ? 's' : ''}
+                        </p>
+                      )}
                     </div>
                     <div className="bg-primary/10 p-3 rounded-full">
                       <Users className="text-primary text-xl" />
@@ -196,6 +209,7 @@ export default function Referrals() {
                     </div>
                     <h4 className="font-semibold text-slate-900 mb-2">They Subscribe</h4>
                     <p className="text-sm text-slate-600">When they use your code and purchase a subscription</p>
+                    <p className="text-xs text-amber-600 mt-1">Commissions are paid after subscription approval</p>
                   </div>
                   <div className="text-center">
                     <div className="bg-primary/10 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
@@ -208,11 +222,40 @@ export default function Referrals() {
               </CardContent>
             </Card>
 
+            {/* Important Notice */}
+            {totalPending > 0 && (
+              <Card className="mb-8 border-amber-200 bg-amber-50">
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold text-amber-800 mb-2">Pending Referrals</h3>
+                  <p className="text-sm text-amber-700 mb-4">
+                    You have {totalPending} user{totalPending !== 1 ? 's' : ''} who signed up with your referral code but haven't purchased a subscription yet. 
+                    You'll earn your 30% commission once they complete their subscription purchase and it's approved.
+                  </p>
+                  <div className="space-y-2">
+                    {pendingReferrals.map((user: any) => (
+                      <div key={user.id} className="flex items-center justify-between bg-white p-3 rounded-lg border border-amber-200">
+                        <div>
+                          <span className="font-medium text-slate-900">{user.username}</span>
+                          <span className="text-sm text-slate-500 ml-2">
+                            Signed up {new Date(user.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded-full">
+                          Pending Subscription
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Referral History */}
             <Card>
               <CardContent className="p-0">
                 <div className="p-6 border-b border-slate-200">
-                  <h3 className="text-lg font-semibold text-slate-900">Referral History</h3>
+                  <h3 className="text-lg font-semibold text-slate-900">Completed Referrals</h3>
+                  <p className="text-sm text-slate-600 mt-1">Users who have subscribed using your referral code</p>
                 </div>
                 <div className="p-6">
                   {loadingReferrals ? (

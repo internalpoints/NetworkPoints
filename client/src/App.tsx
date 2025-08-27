@@ -15,6 +15,7 @@ import Withdraw from "@/pages/withdraw";
 import Referrals from "@/pages/referrals";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminUsers from "@/pages/admin/users";
+import AdminSubscriptions from "@/pages/admin/subscriptions";
 import AdminDeposits from "@/pages/admin/deposits";
 import AdminWithdrawals from "@/pages/admin/withdrawals";
 
@@ -43,6 +44,7 @@ function Router() {
           <>
             <Route path="/admin/dashboard" component={AdminDashboard} />
             <Route path="/admin/users" component={AdminUsers} />
+            <Route path="/admin/subscriptions" component={AdminSubscriptions} />
             <Route path="/admin/deposits" component={AdminDeposits} />
             <Route path="/admin/withdrawals" component={AdminWithdrawals} />
             <Route path="/" component={AdminDashboard} />

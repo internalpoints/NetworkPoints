@@ -295,8 +295,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/referrals', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const referrals = await storage.getReferralsByUser(userId);
-      res.json(referrals);
+      const completedReferrals = await storage.getReferralsByUser(userId);
+      const pendingReferrals = await storage.getUserPendingReferrals(userId);
+      res.json({ 
+        completed: completedReferrals,
+        pending: pendingReferrals,
+        totalCount: completedReferrals.length,
+        pendingCount: pendingReferrals.length
+      });
     } catch (error) {
       console.error("Get referrals error:", error);
       res.status(500).json({ message: "Failed to fetch referrals" });
@@ -365,6 +371,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get pending withdrawals error:", error);
       res.status(500).json({ message: "Failed to fetch pending withdrawals" });
+    }
+  });
+
+  // Get pending subscription requests
+  app.get('/api/admin/pending-subscriptions', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const pendingSubscriptions = await storage.getPendingSubscriptions();
+      res.json(pendingSubscriptions);
+    } catch (error) {
+      console.error("Get pending subscriptions error:", error);
+      res.status(500).json({ message: "Failed to fetch pending subscriptions" });
+    }
+  });
+
+  // Manage user subscription
+  app.post('/api/admin/user-subscription/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { id: userId } = req.params;
+      const { plan, action } = req.body;
+
+      if (action === 'activate' && plan) {
+        await storage.updateUserSubscription(userId, plan, new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
+        res.json({ message: "Subscription activated" });
+      } else if (action === 'deactivate') {
+        await storage.updateUserSubscription(userId, null, null);
+        res.json({ message: "Subscription deactivated" });
+      } else {
+        res.status(400).json({ message: "Invalid action" });
+      }
+    } catch (error) {
+      console.error("Update user subscription error:", error);
+      res.status(500).json({ message: "Failed to update subscription" });
     }
   });
 

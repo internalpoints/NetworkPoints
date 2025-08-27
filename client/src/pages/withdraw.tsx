@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { getErrorMessage } from "@/lib/errorMessages";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -78,7 +79,7 @@ export default function Withdraw() {
       }
       toast({
         title: "Error",
-        description: error.message || "Failed to submit withdrawal request",
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     },

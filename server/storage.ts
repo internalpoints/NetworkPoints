@@ -37,6 +37,8 @@ export interface IStorage {
   getTransactionsByUser(userId: string): Promise<Transaction[]>;
   getPendingDeposits(): Promise<Transaction[]>;
   getPendingWithdrawals(): Promise<Transaction[]>;
+  getPendingSubscriptions(): Promise<any[]>;
+  updateUserSubscription(userId: string, plan: string | null, expiresAt: Date | null): Promise<void>;
   approveTransaction(transactionId: string, adminId: string, notes?: string): Promise<void>;
   rejectTransaction(transactionId: string, adminId: string, notes?: string): Promise<void>;
   getRecentActivity(userId: string, limit?: number): Promise<Transaction[]>;
@@ -45,6 +47,7 @@ export interface IStorage {
   createReferral(referral: InsertReferral): Promise<Referral>;
   getReferralsByUser(userId: string): Promise<Referral[]>;
   getUserByReferralCode(code: string): Promise<User | undefined>;
+  getUserPendingReferrals(userId: string): Promise<any[]>;
   
   // Daily login operations
   createDailyLogin(dailyLogin: InsertDailyLogin): Promise<DailyLogin>;
@@ -220,6 +223,41 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(transactions.createdAt));
   }
 
+  async getPendingSubscriptions(): Promise<any[]> {
+    const result = await db
+      .select({
+        id: transactions.id,
+        userId: transactions.userId,
+        username: users.username,
+        amount: transactions.amount,
+        description: transactions.description,
+        createdAt: transactions.createdAt
+      })
+      .from(transactions)
+      .innerJoin(users, eq(transactions.userId, users.id))
+      .where(and(
+        eq(transactions.type, 'deposit'),
+        eq(transactions.status, 'pending'),
+        like(transactions.description, 'Subscription payment%')
+      ))
+      .orderBy(desc(transactions.createdAt));
+    
+    return result.map(row => ({
+      ...row,
+      plan: row.description?.match(/Subscription payment - (\w+) plan/)?.[1] || 'unknown'
+    }));
+  }
+
+  async updateUserSubscription(userId: string, plan: string | null, expiresAt: Date | null): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        subscriptionPlan: plan,
+        subscriptionExpiresAt: expiresAt
+      })
+      .where(eq(users.id, userId));
+  }
+
   async approveTransaction(transactionId: string, adminId: string, notes?: string): Promise<void> {
     const [transaction] = await db
       .select()
@@ -302,6 +340,27 @@ export class DatabaseStorage implements IStorage {
       .from(referrals)
       .where(eq(referrals.referrerId, userId))
       .orderBy(desc(referrals.createdAt));
+  }
+
+  async getUserPendingReferrals(userId: string): Promise<any[]> {
+    const user = await this.getUser(userId);
+    if (!user) return [];
+
+    // Get users who signed up with this user's referral code but haven't subscribed yet
+    const result = await db
+      .select({
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        createdAt: users.createdAt
+      })
+      .from(users)
+      .where(and(
+        eq(users.referredBy, user.referralCode),
+        isNull(users.subscriptionPlan)
+      ));
+
+    return result;
   }
 
 

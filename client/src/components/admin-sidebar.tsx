@@ -1,10 +1,11 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Shield, BarChart3, Users, Plus, Minus, Coins, LogOut } from "lucide-react";
+import { Shield, BarChart3, Users, Plus, Minus, Package, LogOut } from "lucide-react";
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: BarChart3 },
   { name: 'Users', href: '/admin/users', icon: Users },
+  { name: 'Subscriptions', href: '/admin/subscriptions', icon: Package },
   { name: 'Deposits', href: '/admin/deposits', icon: Plus },
   { name: 'Withdrawals', href: '/admin/withdrawals', icon: Minus },
 ];
@@ -19,11 +20,14 @@ export default function AdminSidebar() {
         credentials: "include",
       });
       if (response.ok) {
-        // Force a complete page reload to clear all state and redirect to landing
-        window.location.replace("/");
+        // Clear any admin routes from history and force redirect to homepage
+        window.history.replaceState(null, '', '/');
+        window.location.href = "/";
       }
     } catch (error) {
       console.error("Logout error:", error);
+      // Even on error, redirect to home for safety
+      window.location.href = "/";
     }
   };
 
