@@ -531,6 +531,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin toggle user status
+  app.post('/api/admin/update-user/:userId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { userId } = req.params;
+      const { username, email, password } = req.body;
+
+      if (!username || !email) {
+        return res.status(400).json({ message: "Username and email are required" });
+      }
+
+      await storage.updateUserProfile(userId, username, email, password);
+
+      res.json({ message: "User updated successfully" });
+    } catch (error) {
+      console.error("Update user error:", error);
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+
   app.post('/api/admin/toggle-user-status', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.id);

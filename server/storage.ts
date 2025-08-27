@@ -29,6 +29,7 @@ export interface IStorage {
   updateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void>;
   updateLoginStreak(userId: string, streak: number, lastLogin: Date): Promise<void>;
   updateUserStatus(userId: string, isActive: boolean): Promise<void>;
+  updateUserProfile(userId: string, username: string, email: string, password?: string): Promise<void>;
   getAllUsers(): Promise<User[]>;
   searchUsers(query: string): Promise<User[]>;
   
@@ -159,6 +160,30 @@ export class DatabaseStorage implements IStorage {
         lastLoginDate: lastLogin,
         updatedAt: new Date()
       })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserProfile(userId: string, username: string, email: string, password?: string): Promise<void> {
+    const { randomBytes, scrypt } = await import("crypto");
+    const { promisify } = await import("util");
+    const scryptAsync = promisify(scrypt);
+    
+    const updates: any = {
+      username,
+      email,
+      updatedAt: new Date()
+    };
+    
+    if (password) {
+      // Hash the password before storing
+      const salt = randomBytes(16).toString('hex');
+      const buf = (await scryptAsync(password, salt, 64)) as Buffer;
+      updates.password = `${buf.toString('hex')}.${salt}`;
+    }
+    
+    await db
+      .update(users)
+      .set(updates)
       .where(eq(users.id, userId));
   }
 

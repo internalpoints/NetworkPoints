@@ -24,6 +24,12 @@ export default function AdminUsers() {
   const [showAddPointsDialog, setShowAddPointsDialog] = useState(false);
   const [showSubtractPointsDialog, setShowSubtractPointsDialog] = useState(false);
   const [editPauseUserId, setEditPauseUserId] = useState<string | null>(null);
+  const [showEditUserDialog, setShowEditUserDialog] = useState(false);
+  const [editUserData, setEditUserData] = useState({
+    username: '',
+    email: '',
+    password: ''
+  });
 
   // Redirect to home if not authenticated as admin
   useEffect(() => {
@@ -104,6 +110,45 @@ export default function AdminUsers() {
     },
   });
 
+  const editUserMutation = useMutation({
+    mutationFn: async ({ userId, username, email, password }: { 
+      userId: string;
+      username: string;
+      email: string;
+      password?: string;
+    }) => {
+      await apiRequest("POST", `/api/admin/update-user/${userId}`, { username, email, password });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "User updated successfully!",
+      });
+      setShowEditUserDialog(false);
+      setSelectedUser(null);
+      setEditUserData({ username: '', email: '', password: '' });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update user",
+        variant: "destructive",
+      });
+    },
+  });
+
   const addPointsMutation = useMutation({
     mutationFn: async ({ userId, amount, description }: { 
       userId: string; 
@@ -146,6 +191,34 @@ export default function AdminUsers() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+  };
+
+  const openEditUserDialog = (user: any) => {
+    setSelectedUser(user);
+    setEditUserData({
+      username: user.username,
+      email: user.email,
+      password: ''
+    });
+    setShowEditUserDialog(true);
+  };
+
+  const handleEditUser = () => {
+    if (!selectedUser || !editUserData.username || !editUserData.email) {
+      toast({
+        title: "Error",
+        description: "Username and email are required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    editUserMutation.mutate({
+      userId: selectedUser.id,
+      username: editUserData.username,
+      email: editUserData.email,
+      password: editUserData.password || undefined
+    });
   };
 
   const openAddPointsDialog = (user: any) => {
@@ -356,6 +429,73 @@ export default function AdminUsers() {
                   </div>
                 </DialogContent>
               </Dialog>
+
+              {/* Edit User Dialog */}
+              <Dialog open={showEditUserDialog} onOpenChange={setShowEditUserDialog}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Edit User Profile</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    {selectedUser && (
+                      <div className="bg-slate-50 p-3 rounded-lg">
+                        <p className="font-medium text-slate-900">Editing: {selectedUser.username}</p>
+                        <p className="text-sm text-slate-600">User ID: {selectedUser.id}</p>
+                      </div>
+                    )}
+                    <div>
+                      <Label htmlFor="edit-username">Username</Label>
+                      <Input
+                        id="edit-username"
+                        value={editUserData.username}
+                        onChange={(e) => setEditUserData(prev => ({ ...prev, username: e.target.value }))}
+                        placeholder="Enter username"
+                        data-testid="input-edit-username"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-email">Email</Label>
+                      <Input
+                        id="edit-email"
+                        type="email"
+                        value={editUserData.email}
+                        onChange={(e) => setEditUserData(prev => ({ ...prev, email: e.target.value }))}
+                        placeholder="Enter email"
+                        data-testid="input-edit-email"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-password">New Password (optional)</Label>
+                      <Input
+                        id="edit-password"
+                        type="password"
+                        value={editUserData.password}
+                        onChange={(e) => setEditUserData(prev => ({ ...prev, password: e.target.value }))}
+                        placeholder="Leave blank to keep current password"
+                        data-testid="input-edit-password"
+                      />
+                    </div>
+                    <div className="flex space-x-2 pt-4">
+                      <Button
+                        onClick={handleEditUser}
+                        disabled={editUserMutation.isPending}
+                        className="flex-1"
+                        data-testid="button-save-edit-user"
+                      >
+                        {editUserMutation.isPending ? "Saving..." : "Save Changes"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowEditUserDialog(false)}
+                        className="flex-1"
+                        data-testid="button-cancel-edit-user"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
 
@@ -448,6 +588,16 @@ export default function AdminUsers() {
                             </td>
                             <td className="py-4 px-6">
                               <div className="flex space-x-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => openEditUserDialog(user)}
+                                  className="text-blue-600 hover:text-blue-700"
+                                  data-testid={`button-edit-user-${user.id}`}
+                                >
+                                  <Edit className="w-4 h-4 mr-1" />
+                                  Edit
+                                </Button>
                                 <Button
                                   variant="ghost"
                                   size="sm"

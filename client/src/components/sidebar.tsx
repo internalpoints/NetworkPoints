@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { ChartLine, Home, Crown, Plus, Minus, Users, LogOut, ScrollText } from "lucide-react";
+import { ChartLine, Home, Crown, Plus, Minus, Users, LogOut, ScrollText, Headphones } from "lucide-react";
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: Home },
@@ -9,6 +9,7 @@ const navigation = [
   { name: 'Withdraw', href: '/withdraw', icon: Minus },
   { name: 'Referrals', href: '/referrals', icon: Users },
   { name: 'Transactions', href: '/transactions', icon: ScrollText },
+  { name: 'Support', href: '/support', icon: Headphones },
 ];
 
 export default function Sidebar() {
