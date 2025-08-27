@@ -101,171 +101,201 @@ export default function Dashboard() {
       <div className="flex">
         <Sidebar />
         
-        <div className="flex-1 p-8">
+        <div className="flex-1 p-4 sm:p-6 lg:p-8">
           {/* Header */}
-          <div className="flex justify-between items-center mb-8">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 lg:mb-8 gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-slate-900" data-testid="text-welcome">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-12 lg:mt-0" data-testid="text-welcome">
                 Welcome back, {user.username}!
               </h1>
-              <p className="text-slate-600 mt-1">Here's your earning summary today</p>
+              <p className="text-slate-600 mt-1 text-sm sm:text-base">Here's your earning summary today</p>
             </div>
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center">
               <Button 
                 onClick={() => dailyLoginMutation.mutate()}
                 disabled={dailyLoginMutation.isPending}
-                className="bg-green-500 hover:bg-green-600"
+                className="bg-green-500 hover:bg-green-600 w-full sm:w-auto"
                 data-testid="button-daily-bonus"
               >
                 <Gift className="mr-2 h-4 w-4" />
-                {dailyLoginMutation.isPending ? "Claiming..." : "Claim Daily Bonus"}
+                <span className="text-sm sm:text-base">{dailyLoginMutation.isPending ? "Claiming..." : "Claim Daily Bonus"}</span>
               </Button>
             </div>
           </div>
 
-          {/* Stats Cards */}
-          <div className="grid lg:grid-cols-4 md:grid-cols-2 gap-6 mb-8">
+          {/* Stats Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-6 lg:mb-8">
             <Card>
               <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-600 mb-1">Balance</p>
-                    <p className="text-3xl font-bold text-slate-900" data-testid="text-balance">
-                      ${parseFloat(user.balance || '0').toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="bg-primary/10 p-3 rounded-full">
-                    <Wallet className="text-primary text-xl" />
-                  </div>
+                <div className="flex items-center justify-between mb-4">
+                  <Wallet className="h-8 w-8 text-primary" />
+                  <span className="text-xs text-slate-500 font-medium">Balance</span>
                 </div>
+                <div className="text-xl sm:text-2xl font-bold text-slate-900">
+                  ${parseFloat(user.balance || '0').toFixed(2)}
+                </div>
+                <p className="text-xs text-slate-500 mt-1" data-testid="text-balance">Current balance</p>
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-600 mb-1">Subscription</p>
-                    <p className="text-2xl font-bold text-slate-900 capitalize" data-testid="text-subscription">
-                      {user.subscriptionPlan || 'None'}
-                    </p>
-                  </div>
-                  <div className="bg-green-500/10 p-3 rounded-full">
-                    <Crown className="text-green-500 text-xl" />
-                  </div>
+                <div className="flex items-center justify-between mb-4">
+                  <Crown className="h-8 w-8 text-amber-500" />
+                  <span className="text-xs text-slate-500 font-medium">Subscription</span>
                 </div>
+                <div className="text-xl sm:text-2xl font-bold text-slate-900">
+                  {user.subscriptionPlan ? user.subscriptionPlan.charAt(0).toUpperCase() + user.subscriptionPlan.slice(1) : 'None'}
+                </div>
+                <p className="text-xs text-slate-500 mt-1" data-testid="text-subscription">
+                  {user.subscriptionExpiresAt ? `Expires: ${new Date(user.subscriptionExpiresAt).toLocaleDateString()}` : 'No active plan'}
+                </p>
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-600 mb-1">Referrals</p>
-                    <p className="text-3xl font-bold text-slate-900" data-testid="text-referrals">0</p>
-                  </div>
-                  <div className="bg-amber-500/10 p-3 rounded-full">
-                    <Users className="text-amber-500 text-xl" />
-                  </div>
+                <div className="flex items-center justify-between mb-4">
+                  <Users className="h-8 w-8 text-green-500" />
+                  <span className="text-xs text-slate-500 font-medium">Referrals</span>
                 </div>
+                <div className="text-xl sm:text-2xl font-bold text-slate-900">
+                  {user.referralCount || 0}
+                </div>
+                <p className="text-xs text-slate-500 mt-1" data-testid="text-referrals">Total referrals</p>
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-600 mb-1">Login Streak</p>
-                    <p className="text-3xl font-bold text-slate-900" data-testid="text-streak">
-                      {user.loginStreak || 0} days
-                    </p>
-                  </div>
-                  <div className="bg-red-500/10 p-3 rounded-full">
-                    <Flame className="text-red-500 text-xl" />
-                  </div>
+                <div className="flex items-center justify-between mb-4">
+                  <Flame className="h-8 w-8 text-orange-500" />
+                  <span className="text-xs text-slate-500 font-medium">Streak</span>
                 </div>
+                <div className="text-xl sm:text-2xl font-bold text-slate-900">
+                  {user.loginStreak || 0} days
+                </div>
+                <p className="text-xs text-slate-500 mt-1" data-testid="text-streak">Login streak</p>
               </CardContent>
             </Card>
           </div>
 
-          {/* Referral Code Section */}
-          <Card className="mb-8">
-            <CardContent className="p-6">
-              <h3 className="text-lg font-semibold text-slate-900 mb-4">Your Referral Code</h3>
-              <div className="flex items-center space-x-4">
-                <div className="flex-1">
-                  <div className="bg-slate-100 border border-slate-300 rounded-lg px-4 py-3 font-mono text-lg">
-                    <span data-testid="text-referral-code">{user.referralCode}</span>
-                  </div>
-                </div>
-                <Button 
-                  onClick={copyReferralCode}
-                  data-testid="button-copy-referral"
-                >
-                  <Copy className="mr-2 h-4 w-4" />
-                  Copy
-                </Button>
-                <Button 
-                  variant="outline"
-                  onClick={shareReferralCode}
-                  data-testid="button-share-referral"
-                >
-                  <Share className="mr-2 h-4 w-4" />
-                  Share
-                </Button>
-              </div>
-              <p className="text-sm text-slate-600 mt-3">
-                Share this code with friends to earn 30% commission on their subscriptions!
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Recent Activity */}
-          <Card>
-            <CardContent className="p-0">
-              <div className="p-6 border-b border-slate-200">
-                <h3 className="text-lg font-semibold text-slate-900">Recent Activity</h3>
-              </div>
-              <div className="p-6">
+          {/* Recent Activity Section */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+            <Card>
+              <CardContent className="p-6">
+                <h2 className="text-base sm:text-lg font-semibold text-slate-900 mb-4">Recent Activity</h2>
                 {loadingActivity ? (
-                  <div className="text-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                  <div className="space-y-3">
+                    {[...Array(3)].map((_, i) => (
+                      <div key={i} className="animate-pulse">
+                        <div className="h-12 bg-slate-200 rounded"></div>
+                      </div>
+                    ))}
                   </div>
                 ) : recentActivity && recentActivity.length > 0 ? (
-                  <div className="space-y-4">
-                    {recentActivity.map((activity: any, index: number) => (
-                      <div key={activity.id || index} className="flex items-center justify-between py-3 border-b border-slate-100 last:border-b-0">
-                        <div className="flex items-center">
-                          <div className="bg-green-500/10 p-2 rounded-full mr-4">
-                            <Plus className="text-green-500 w-4 h-4" />
-                          </div>
-                          <div>
-                            <p className="font-medium text-slate-900">{activity.description}</p>
-                            <p className="text-sm text-slate-600">
-                              {new Date(activity.createdAt).toLocaleDateString()}
-                            </p>
-                          </div>
+                  <div className="space-y-3">
+                    {recentActivity.slice(0, 5).map((activity) => (
+                      <div key={activity.id} className="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
+                        <div>
+                          <p className="text-sm font-medium text-slate-900">
+                            {activity.type === 'deposit' ? 'Deposit' : 
+                             activity.type === 'withdrawal' ? 'Withdrawal' :
+                             activity.type === 'daily_bonus' ? 'Daily Bonus' :
+                             activity.type === 'referral' ? 'Referral Commission' : 
+                             activity.type}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {new Date(activity.createdAt).toLocaleDateString()}
+                          </p>
                         </div>
                         <div className="text-right">
-                          <p className="font-semibold text-green-500">+${parseFloat(activity.amount).toFixed(2)}</p>
-                          <p className="text-sm text-slate-600">
-                            {new Date(activity.createdAt).toLocaleTimeString([], { 
-                              hour: '2-digit', 
-                              minute: '2-digit' 
-                            })}
-                          </p>
+                          <span className={`text-sm font-semibold ${
+                            activity.type === 'withdrawal' ? 'text-red-600' : 'text-green-600'
+                          }`}>
+                            {activity.type === 'withdrawal' ? '-' : '+'}${parseFloat(activity.amount).toFixed(2)}
+                          </span>
+                          <p className="text-xs text-slate-500 capitalize">{activity.status}</p>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-8">
-                    <p className="text-slate-600">No recent activity</p>
-                  </div>
+                  <p className="text-sm text-slate-500">No recent activity</p>
                 )}
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+
+            <div className="space-y-4 lg:space-y-6">
+              <Card>
+                <CardContent className="p-6">
+                  <h2 className="text-base sm:text-lg font-semibold text-slate-900 mb-4">Quick Actions</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Button variant="outline" className="justify-start" asChild>
+                      <a href="/deposit" data-testid="link-quick-deposit">
+                        <Plus className="mr-2 h-4 w-4" />
+                        Deposit
+                      </a>
+                    </Button>
+                    <Button variant="outline" className="justify-start" asChild>
+                      <a href="/withdraw" data-testid="link-quick-withdraw">
+                        <Wallet className="mr-2 h-4 w-4" />
+                        Withdraw
+                      </a>
+                    </Button>
+                    <Button variant="outline" className="justify-start" asChild>
+                      <a href="/subscriptions" data-testid="link-quick-subscriptions">
+                        <Crown className="mr-2 h-4 w-4" />
+                        Subscribe
+                      </a>
+                    </Button>
+                    <Button variant="outline" className="justify-start" asChild>
+                      <a href="/referrals" data-testid="link-quick-referrals">
+                        <Users className="mr-2 h-4 w-4" />
+                        Referrals
+                      </a>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="p-6">
+                  <h2 className="text-base sm:text-lg font-semibold text-slate-900 mb-4">Referral Code</h2>
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 bg-primary/10 rounded-lg border border-primary/20">
+                    <div>
+                      <p className="text-sm text-slate-600">Your referral code</p>
+                      <p className="text-lg sm:text-xl font-bold text-primary" data-testid="text-referral-code">{user.referralCode}</p>
+                    </div>
+                    <div className="flex gap-2 w-full sm:w-auto">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        onClick={copyReferralCode}
+                        className="flex-1 sm:flex-initial"
+                        data-testid="button-copy-referral"
+                      >
+                        <Copy className="h-4 w-4 sm:mr-1" />
+                        <span className="hidden sm:inline">Copy</span>
+                      </Button>
+                      {navigator.share && (
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={shareReferralCode}
+                          className="flex-1 sm:flex-initial"
+                          data-testid="button-share-referral"
+                        >
+                          <Share className="h-4 w-4 sm:mr-1" />
+                          <span className="hidden sm:inline">Share</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </div>
       </div>
     </div>

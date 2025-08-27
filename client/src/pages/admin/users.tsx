@@ -298,11 +298,11 @@ export default function AdminUsers() {
       <div className="flex">
         <AdminSidebar />
         
-        <div className="flex-1 p-8">
+        <div className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="mb-8">
             <div className="flex justify-between items-center">
               <div>
-                <h1 className="text-3xl font-bold text-slate-900">User Management</h1>
+                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">User Management</h1>
                 <p className="text-slate-600 mt-1">Manage users and point allocations</p>
               </div>
               <Dialog open={showAddPointsDialog} onOpenChange={setShowAddPointsDialog}>
@@ -536,7 +536,8 @@ export default function AdminUsers() {
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
                   </div>
                 ) : (
-                  <table className="w-full">
+                  <div className="overflow-x-auto">
+                  <table className="w-full min-w-[800px]">
                     <thead className="bg-slate-50 border-b border-slate-200">
                       <tr>
                         <th className="text-left py-4 px-6 font-semibold text-slate-900">User</th>
@@ -642,6 +643,7 @@ export default function AdminUsers() {
                       )}
                     </tbody>
                   </table>
+                  </div>
                 )}
               </div>
             </CardContent>

@@ -121,10 +121,10 @@ export default function Subscriptions() {
       <div className="flex">
         <Sidebar />
         
-        <div className="flex-1 p-8">
+        <div className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
             <div className="mb-8">
-              <h1 className="text-3xl font-bold text-slate-900 mb-4">Subscription Plans</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-4 mt-12 lg:mt-0">Subscription Plans</h1>
               <p className="text-slate-600">Choose a plan that fits your earning goals</p>
             </div>
 
