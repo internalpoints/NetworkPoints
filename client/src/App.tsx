@@ -13,6 +13,7 @@ import Subscriptions from "@/pages/subscriptions";
 import Deposit from "@/pages/deposit";
 import Withdraw from "@/pages/withdraw";
 import Referrals from "@/pages/referrals";
+import Transactions from "@/pages/transactions";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminUsers from "@/pages/admin/users";
 import AdminSubscriptions from "@/pages/admin/subscriptions";
@@ -56,6 +57,7 @@ function Router() {
             <Route path="/deposit" component={Deposit} />
             <Route path="/withdraw" component={Withdraw} />
             <Route path="/referrals" component={Referrals} />
+            <Route path="/transactions" component={Transactions} />
           </>
         )}
       </Switch>

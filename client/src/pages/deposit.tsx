@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { getErrorMessage } from "@/lib/errorMessages";
+import { withRetry, operationQueue } from "@/lib/retryHelper";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,25 +42,50 @@ export default function Deposit() {
       description: string; 
       file: File | null;
     }) => {
-      const formData = new FormData();
-      formData.append('amount', amount);
-      formData.append('description', description);
-      if (file) {
-        formData.append('paymentProof', file);
-      }
+      const submitDeposit = async () => {
+        const formData = new FormData();
+        formData.append('amount', amount);
+        formData.append('description', description);
+        if (file) {
+          formData.append('paymentProof', file);
+        }
 
-      const response = await fetch('/api/deposit', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include',
+        const response = await fetch('/api/deposit', {
+          method: 'POST',
+          body: formData,
+          credentials: 'include',
+        });
+
+        if (!response.ok) {
+          const text = await response.text();
+          throw new Error(`${response.status}: ${text}`);
+        }
+
+        return response.json();
+      };
+
+      // Try with automatic retry
+      return await withRetry(submitDeposit, {
+        maxAttempts: 3,
+        delayMs: 2000,
+        onRetry: (attempt) => {
+          toast({
+            title: "Retrying...",
+            description: `Attempt ${attempt + 1} of 3`,
+          });
+        },
+        onFail: () => {
+          // Queue for later retry if still failing
+          operationQueue.add({
+            type: 'deposit',
+            operation: submitDeposit
+          });
+          toast({
+            title: "Queued for retry",
+            description: "Your deposit will be submitted when connection is restored",
+          });
+        }
       });
-
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(`${response.status}: ${text}`);
-      }
-
-      return response.json();
     },
     onSuccess: () => {
       toast({

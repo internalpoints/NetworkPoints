@@ -35,6 +35,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize database with admin user
   await initializeDatabase();
   
+  // Serve uploaded files statically
+  const path = await import('path');
+  app.use('/uploads', (req, res, next) => {
+    const fs = require('fs');
+    const filePath = path.join(process.cwd(), 'uploads', req.path);
+    if (fs.existsSync(filePath)) {
+      res.sendFile(filePath);
+    } else {
+      res.status(404).send('File not found');
+    }
+  });
+
   // Auth middleware
   await setupAuth(app);
 
@@ -288,6 +300,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get recent activity error:", error);
       res.status(500).json({ message: "Failed to fetch recent activity" });
+    }
+  });
+
+  // Get comprehensive transaction history
+  app.get('/api/transactions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const transactions = await storage.getUserTransactions(userId);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Get transactions error:", error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
     }
   });
 

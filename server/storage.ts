@@ -13,7 +13,7 @@ import {
   type InsertDailyLogin,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, sql, and, gte, lte } from "drizzle-orm";
+import { eq, desc, sql, and, gte, lte, like, or, isNull, lt } from "drizzle-orm";
 import { randomBytes } from "crypto";
 
 // Interface for storage operations
@@ -39,9 +39,11 @@ export interface IStorage {
   getPendingWithdrawals(): Promise<Transaction[]>;
   getPendingSubscriptions(): Promise<any[]>;
   updateUserSubscription(userId: string, plan: string | null, expiresAt: Date | null): Promise<void>;
+  getTransaction(id: string): Promise<Transaction | undefined>;
   approveTransaction(transactionId: string, adminId: string, notes?: string): Promise<void>;
   rejectTransaction(transactionId: string, adminId: string, notes?: string): Promise<void>;
   getRecentActivity(userId: string, limit?: number): Promise<Transaction[]>;
+  getUserTransactions(userId: string): Promise<any[]>;
   
   // Referral operations
   createReferral(referral: InsertReferral): Promise<Referral>;
@@ -231,6 +233,7 @@ export class DatabaseStorage implements IStorage {
         username: users.username,
         amount: transactions.amount,
         description: transactions.description,
+        paymentProofUrl: transactions.paymentProofUrl,
         createdAt: transactions.createdAt
       })
       .from(transactions)
@@ -256,6 +259,68 @@ export class DatabaseStorage implements IStorage {
         subscriptionExpiresAt: expiresAt
       })
       .where(eq(users.id, userId));
+  }
+
+  async getTransaction(id: string): Promise<Transaction | undefined> {
+    const [transaction] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.id, id));
+    return transaction;
+  }
+
+  async getUserTransactions(userId: string): Promise<any[]> {
+    // Get all transactions including daily logins, referrals, deposits, withdrawals
+    const transactionsList = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+      .orderBy(desc(transactions.createdAt));
+
+    const dailyLoginsList = await db
+      .select()
+      .from(dailyLogins)
+      .where(eq(dailyLogins.userId, userId))
+      .orderBy(desc(dailyLogins.createdAt));
+
+    const referralsList = await db
+      .select()
+      .from(referrals)
+      .where(eq(referrals.referrerId, userId))
+      .orderBy(desc(referrals.createdAt));
+
+    // Combine and format all transactions
+    const allTransactions = [
+      ...transactionsList.map(t => ({
+        id: t.id,
+        type: t.type,
+        amount: t.amount,
+        status: t.status,
+        description: t.description,
+        createdAt: t.createdAt
+      })),
+      ...dailyLoginsList.map(d => ({
+        id: d.id,
+        type: 'daily_bonus',
+        amount: d.pointsEarned,
+        status: 'completed',
+        description: `Daily bonus (Streak: ${d.streakCount})`,
+        createdAt: d.createdAt
+      })),
+      ...referralsList.map(r => ({
+        id: r.id,
+        type: 'referral',
+        amount: r.commissionAmount,
+        status: 'completed',
+        description: `Referral commission`,
+        createdAt: r.createdAt
+      }))
+    ];
+
+    // Sort by date descending
+    return allTransactions.sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
   }
 
   async approveTransaction(transactionId: string, adminId: string, notes?: string): Promise<void> {

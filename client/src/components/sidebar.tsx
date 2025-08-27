@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { ChartLine, Home, Crown, Plus, Minus, Users, LogOut } from "lucide-react";
+import { ChartLine, Home, Crown, Plus, Minus, Users, LogOut, ScrollText } from "lucide-react";
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: Home },
@@ -8,6 +8,7 @@ const navigation = [
   { name: 'Deposit', href: '/deposit', icon: Plus },
   { name: 'Withdraw', href: '/withdraw', icon: Minus },
   { name: 'Referrals', href: '/referrals', icon: Users },
+  { name: 'Transactions', href: '/transactions', icon: ScrollText },
 ];
 
 export default function Sidebar() {
@@ -20,10 +21,14 @@ export default function Sidebar() {
         credentials: "include",
       });
       if (response.ok) {
+        // Clear any user routes from history and force redirect to homepage
+        window.history.replaceState(null, '', '/');
         window.location.href = "/";
       }
     } catch (error) {
       console.error("Logout error:", error);
+      // Even on error, redirect to home for safety
+      window.location.href = "/";
     }
   };
 
