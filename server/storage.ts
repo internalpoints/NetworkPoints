@@ -241,6 +241,25 @@ export class DatabaseStorage implements IStorage {
     // Update user balance for approved deposits
     if (transaction.type === 'deposit') {
       await this.updateUserBalance(transaction.userId, transaction.amount);
+      
+      // Check if this is a subscription payment
+      if (transaction.description && transaction.description.includes('Subscription payment')) {
+        // Extract plan from description (e.g., "Subscription payment - basic plan")
+        const planMatch = transaction.description.match(/Subscription payment - (\w+) plan/);
+        if (planMatch) {
+          const plan = planMatch[1];
+          const expiresAt = new Date();
+          expiresAt.setDate(expiresAt.getDate() + 30); // 30 days subscription
+          
+          await db
+            .update(users)
+            .set({
+              subscriptionPlan: plan,
+              subscriptionExpiresAt: expiresAt
+            })
+            .where(eq(users.id, transaction.userId));
+        }
+      }
     }
   }
 
