@@ -124,8 +124,8 @@ export default function Subscriptions() {
         <div className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
             <div className="mb-8">
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-4 mt-12 lg:mt-0">Subscription Plans</h1>
-              <p className="text-slate-600">Choose a plan that fits your earning goals</p>
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-4 mt-12 lg:mt-0">Investment Plans</h1>
+              <p className="text-slate-600">Choose an investment plan - Earn 5% daily with 150% total return</p>
             </div>
 
             {/* Bank Details */}
@@ -135,10 +135,10 @@ export default function Subscriptions() {
                 <div className="bg-slate-50 p-4 rounded-lg">
                   <p className="text-sm text-slate-600 mb-2">Send payment to:</p>
                   <div className="space-y-1 font-mono text-sm">
-                    <p><strong>Bank:</strong> EarnFlow Bank</p>
-                    <p><strong>Account:</strong> 1234567890</p>
-                    <p><strong>Routing:</strong> 987654321</p>
-                    <p><strong>WhatsApp:</strong> +1 (555) 123-4567</p>
+                    <p><strong>Bank:</strong> Easypaisa</p>
+                    <p><strong>Account Title:</strong> {import.meta.env.VITE_PAYOUT_ACCOUNT_TITLE || 'Shahzaib Pervaiz'}</p>
+                    <p><strong>Account/Phone:</strong> {import.meta.env.VITE_PAYOUT_ACCOUNT_NUMBER || '03418343506'}</p>
+                    <p><strong>WhatsApp:</strong> 03418343506</p>
                   </div>
                   <p className="text-sm text-slate-600 mt-2">
                     After payment, upload proof below and select your plan.
@@ -172,11 +172,11 @@ export default function Subscriptions() {
               </CardContent>
             </Card>
 
-            {/* Subscription Plans */}
-            <div className="grid md:grid-cols-3 gap-8">
+            {/* Investment Plans */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {plans?.map((plan: any) => (
-                <Card key={plan.id} className={`${plan.id === 'standard' ? 'border-2 border-primary relative' : ''}`}>
-                  {plan.id === 'standard' && (
+                <Card key={plan.id} className={`${plan.popular ? 'border-2 border-primary relative' : ''}`}>
+                  {plan.popular && (
                     <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
                       <span className="bg-primary text-white px-4 py-1 rounded-full text-sm font-semibold">Popular</span>
                     </div>
@@ -184,8 +184,14 @@ export default function Subscriptions() {
                   <CardContent className="p-8">
                     <div className="text-center">
                       <h3 className="text-2xl font-bold text-slate-900 mb-2">{plan.name}</h3>
-                      <div className="text-4xl font-bold text-primary mb-6">
-                        ${plan.price}<span className="text-lg text-slate-600 font-normal">/month</span>
+                      <div className="mb-6">
+                        <div className="text-3xl font-bold text-primary">
+                          ${plan.price.toLocaleString()}
+                        </div>
+                        <div className="text-sm text-slate-600 mt-2">
+                          <div>Daily: ${plan.dailyBonus?.toLocaleString() || 'N/A'}</div>
+                          <div>Total: ${plan.totalReturn?.toLocaleString() || 'N/A'}</div>
+                        </div>
                       </div>
                       <ul className="space-y-4 mb-8 text-left">
                         {plan.features.map((feature: string, index: number) => (

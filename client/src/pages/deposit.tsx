@@ -176,16 +176,13 @@ export default function Deposit() {
                 <div className="bg-slate-50 p-4 rounded-lg">
                   <p className="text-sm text-slate-600 mb-2">Send payment to:</p>
                   <div className="space-y-1 font-mono text-sm">
-                    <p><strong>Bank:</strong> EarnFlow Bank</p>
-                    <p><strong>Account Name:</strong> EarnFlow Ltd</p>
-                    <p><strong>Account Number:</strong> 1234567890</p>
-                    <p><strong>Routing Number:</strong> 987654321</p>
-                    <p><strong>SWIFT Code:</strong> EARNFLOW1</p>
+                    <p><strong>Bank:</strong> Easypaisa</p>
+                    <p><strong>Account Title:</strong> {import.meta.env.VITE_PAYOUT_ACCOUNT_TITLE || 'Shahzaib Pervaiz'}</p>
+                    <p><strong>Account/Phone:</strong> {import.meta.env.VITE_PAYOUT_ACCOUNT_NUMBER || '03418343506'}</p>
                   </div>
                   <div className="mt-3 pt-3 border-t border-slate-200">
-                    <p className="text-sm text-slate-600 mb-1">Alternative payment methods:</p>
-                    <p className="text-sm font-mono"><strong>WhatsApp:</strong> +1 (555) 123-4567</p>
-                    <p className="text-sm font-mono"><strong>PayPal:</strong> payments@earnflow.com</p>
+                    <p className="text-sm text-slate-600 mb-1">For support contact:</p>
+                    <p className="text-sm font-mono"><strong>WhatsApp:</strong> 03418343506</p>
                   </div>
                 </div>
               </CardContent>

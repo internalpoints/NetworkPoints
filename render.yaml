@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: earnflow
+    runtime: node
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: earnflow-db
+          property: connectionString
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: VITE_PAYOUT_ACCOUNT_TITLE
+        value: Shahzaib Pervaiz
+      - key: VITE_PAYOUT_ACCOUNT_NUMBER
+        value: "03418343506"
+    autoDeploy: true
+
+databases:
+  - name: earnflow-db
+    databaseName: earnflow
+    user: earnflow_user
+    plan: free

@@ -33,8 +33,8 @@ export default function Support() {
     );
   }
 
-  const whatsappNumber = "+92-XXX-XXXXXXX"; // Replace with actual support number
-  const whatsappLink = "https://wa.me/92XXXXXXXXXX"; // Replace with actual WhatsApp number (without dashes)
+  const whatsappNumber = "03418343506";
+  const whatsappLink = "https://wa.me/923418343506";
 
   return (
     <div className="min-h-screen bg-slate-50">

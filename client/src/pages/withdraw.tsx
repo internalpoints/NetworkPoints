@@ -22,8 +22,6 @@ export default function Withdraw() {
     bankName: '',
     accountName: '',
     accountNumber: '',
-    routingNumber: '',
-    swiftCode: '',
     additionalInfo: ''
   });
 
@@ -59,8 +57,6 @@ export default function Withdraw() {
         bankName: '',
         accountName: '',
         accountNumber: '',
-        routingNumber: '',
-        swiftCode: '',
         additionalInfo: ''
       });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
@@ -250,29 +246,7 @@ export default function Withdraw() {
                         />
                       </div>
 
-                      <div>
-                        <Label htmlFor="routingNumber">Routing Number</Label>
-                        <Input
-                          id="routingNumber"
-                          value={bankDetails.routingNumber}
-                          onChange={(e) => handleInputChange('routingNumber', e.target.value)}
-                          placeholder="Enter routing number"
-                          className="mt-1"
-                          data-testid="input-routing-number"
-                        />
-                      </div>
 
-                      <div className="col-span-2">
-                        <Label htmlFor="swiftCode">SWIFT Code (for international transfers)</Label>
-                        <Input
-                          id="swiftCode"
-                          value={bankDetails.swiftCode}
-                          onChange={(e) => handleInputChange('swiftCode', e.target.value)}
-                          placeholder="Enter SWIFT code"
-                          className="mt-1"
-                          data-testid="input-swift-code"
-                        />
-                      </div>
 
                       <div className="col-span-2">
                         <Label htmlFor="additionalInfo">Additional Information</Label>

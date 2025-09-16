@@ -55,7 +55,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { username, password } = req.body;
       
-      if (username === 'admin' && password === 'admin5426') {
+      // Check admin credentials from environment variables
+      const adminUsername = process.env.ADMIN_USERNAME || 'admin';
+      const adminPassword = process.env.ADMIN_PASSWORD || 'admin5426';
+      
+      if (username === adminUsername && password === adminPassword) {
         // Create admin session
         req.session.adminUser = { username: 'admin', role: 'admin' };
         res.json({ success: true, user: { username: 'admin', role: 'admin' } });
@@ -172,13 +176,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Subscription plans
+  // Investment plans with formula: Daily = 5% of investment, Total = 1.5x investment
   app.get('/api/subscription-plans', (req, res) => {
-    const plans = [
-      { id: 'basic', name: 'Basic', price: 10, features: ['Daily login rewards', 'Referral commissions', 'Basic support'] },
-      { id: 'standard', name: 'Standard', price: 25, features: ['Enhanced daily rewards', 'Higher referral rates', 'Priority support', 'Bonus point multipliers'] },
-      { id: 'premium', name: 'Premium', price: 100, features: ['Maximum daily rewards', 'Highest referral rates', 'VIP support', 'Exclusive bonuses', 'Early access features'] }
-    ];
+    const investmentTiers = [1000, 2000, 3000, 4000, 5000, 10000, 20000, 30000, 40000, 50000];
+    
+    const plans = investmentTiers.map(investment => {
+      const dailyEarning = investment * 0.05; // 5% daily
+      const totalEarning = investment * 1.5; // 1.5x total return
+      const duration = Math.ceil(totalEarning / dailyEarning); // Days to reach total
+      
+      return {
+        id: `plan_${investment}`,
+        name: `$${investment.toLocaleString()} Plan`,
+        price: investment,
+        dailyBonus: dailyEarning,
+        totalReturn: totalEarning,
+        duration: duration,
+        features: [
+          `Investment: $${investment.toLocaleString()}`,
+          `Daily Earning: $${dailyEarning.toLocaleString()}`,
+          `Total Return: $${totalEarning.toLocaleString()}`,
+          `${duration}-day duration`,
+          '5% daily returns',
+          '150% total ROI'
+        ],
+        popular: investment === 5000 || investment === 10000
+      };
+    });
+    
     res.json(plans);
   });
 
@@ -188,11 +213,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.id;
       const { plan } = req.body;
       
-      const plans = { basic: 10, standard: 25, premium: 100 };
-      const amount = plans[plan as keyof typeof plans];
+      // Extract amount from plan ID (e.g., 'plan_1000' -> 1000)
+      const amount = parseInt(plan.replace('plan_', ''), 10);
       
-      if (!amount) {
-        return res.status(400).json({ message: "Invalid subscription plan" });
+      if (!amount || isNaN(amount)) {
+        return res.status(400).json({ message: "Invalid investment plan" });
+      }
+      
+      // Validate amount is in allowed tiers
+      const allowedAmounts = [1000, 2000, 3000, 4000, 5000, 10000, 20000, 30000, 40000, 50000];
+      if (!allowedAmounts.includes(amount)) {
+        return res.status(400).json({ message: "Invalid investment amount" });
       }
 
       // Create deposit transaction for subscription
