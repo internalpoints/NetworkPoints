@@ -20,6 +20,7 @@ import AdminUsers from "@/pages/admin/users";
 import AdminSubscriptions from "@/pages/admin/subscriptions";
 import AdminDeposits from "@/pages/admin/deposits";
 import AdminWithdrawals from "@/pages/admin/withdrawals";
+import AdminPaymentSettings from "@/pages/admin/payment-settings";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -49,6 +50,7 @@ function Router() {
             <Route path="/admin/subscriptions" component={AdminSubscriptions} />
             <Route path="/admin/deposits" component={AdminDeposits} />
             <Route path="/admin/withdrawals" component={AdminWithdrawals} />
+            <Route path="/admin/payment-settings" component={AdminPaymentSettings} />
             <Route path="/" component={AdminDashboard} />
           </>
         ) : (

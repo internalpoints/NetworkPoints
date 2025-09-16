@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Shield, BarChart3, Users, Plus, Minus, Package, LogOut } from "lucide-react";
+import { Shield, BarChart3, Users, Plus, Minus, Package, LogOut, Settings } from "lucide-react";
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: BarChart3 },
@@ -8,6 +8,7 @@ const navigation = [
   { name: 'Subscriptions', href: '/admin/subscriptions', icon: Package },
   { name: 'Deposits', href: '/admin/deposits', icon: Plus },
   { name: 'Withdrawals', href: '/admin/withdrawals', icon: Minus },
+  { name: 'Payment Settings', href: '/admin/payment-settings', icon: Settings },
 ];
 
 export default function AdminSidebar() {

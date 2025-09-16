@@ -20,6 +20,11 @@ export default function Deposit() {
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [paymentProof, setPaymentProof] = useState<File | null>(null);
+  
+  // Fetch payment settings from API
+  const { data: paymentSettings } = useQuery<any>({
+    queryKey: ['/api/admin/payment-settings'],
+  });
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -176,9 +181,9 @@ export default function Deposit() {
                 <div className="bg-slate-50 p-4 rounded-lg">
                   <p className="text-sm text-slate-600 mb-2">Send payment to:</p>
                   <div className="space-y-1 font-mono text-sm">
-                    <p><strong>Bank:</strong> Easypaisa</p>
-                    <p><strong>Account Title:</strong> {import.meta.env.VITE_PAYOUT_ACCOUNT_TITLE || 'Shahzaib Pervaiz'}</p>
-                    <p><strong>Account/Phone:</strong> {import.meta.env.VITE_PAYOUT_ACCOUNT_NUMBER || '03418343506'}</p>
+                    <p><strong>Bank:</strong> {paymentSettings?.bankName || 'Easypaisa'}</p>
+                    <p><strong>Account Title:</strong> {paymentSettings?.accountTitle || 'Shahzaib Pervaiz'}</p>
+                    <p><strong>Account/Phone:</strong> {paymentSettings?.accountNumber || '03418343506'}</p>
                   </div>
                   <div className="mt-3 pt-3 border-t border-slate-200">
                     <p className="text-sm text-slate-600 mb-1">For support contact:</p>
@@ -193,9 +198,9 @@ export default function Deposit() {
               <CardContent className="p-6">
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div>
-                    <Label htmlFor="amount">Deposit Amount ($)</Label>
+                    <Label htmlFor="amount">Deposit Amount (PKR)</Label>
                     <div className="relative mt-1">
-                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-4 w-4" />
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm">PKR</span>
                       <Input
                         id="amount"
                         type="number"

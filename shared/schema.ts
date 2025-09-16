@@ -85,6 +85,17 @@ export const dailyLogins = pgTable("daily_logins", {
   streakDay: integer("streak_day").notNull(),
 });
 
+// Payment settings table for admin configuration
+export const paymentSettings = pgTable("payment_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bankName: varchar("bank_name").notNull().default('Easypaisa'),
+  accountTitle: varchar("account_title").notNull().default('Shahzaib Pervaiz'),
+  accountNumber: varchar("account_number").notNull().default('03418343506'),
+  additionalInfo: text("additional_info"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many, one }): any => ({
   transactions: many(transactions),
@@ -170,6 +181,12 @@ export const insertDailyLoginSchema = createInsertSchema(dailyLogins).omit({
   id: true,
 });
 
+export const insertPaymentSettingsSchema = createInsertSchema(paymentSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -181,3 +198,5 @@ export type Referral = typeof referrals.$inferSelect;
 export type InsertReferral = z.infer<typeof insertReferralSchema>;
 export type DailyLogin = typeof dailyLogins.$inferSelect;
 export type InsertDailyLogin = z.infer<typeof insertDailyLoginSchema>;
+export type PaymentSettings = typeof paymentSettings.$inferSelect;
+export type InsertPaymentSettings = z.infer<typeof insertPaymentSettingsSchema>;

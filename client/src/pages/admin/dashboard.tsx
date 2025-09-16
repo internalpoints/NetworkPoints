@@ -117,11 +117,11 @@ export default function AdminDashboard() {
                   <div>
                     <p className="text-sm text-slate-600 mb-1">Total Revenue</p>
                     <p className="text-3xl font-bold text-green-500" data-testid="text-total-revenue">
-                      {loadingStats ? '...' : `$${parseFloat(stats?.totalRevenue || '0').toFixed(2)}`}
+                      {loadingStats ? '...' : `PKR ${parseFloat(stats?.totalRevenue || '0').toFixed(2)}`}
                     </p>
                   </div>
                   <div className="bg-green-500/10 p-3 rounded-full">
-                    <DollarSign className="text-green-500 text-xl" />
+                    <span className="text-green-500 text-lg font-bold">PKR</span>
                   </div>
                 </div>
               </CardContent>
@@ -143,7 +143,7 @@ export default function AdminDashboard() {
                         <div key={deposit.id} className="flex items-center justify-between">
                           <div>
                             <p className="font-medium text-slate-900">
-                              ${parseFloat(deposit.amount).toFixed(2)}
+                              PKR {parseFloat(deposit.amount).toFixed(2)}
                             </p>
                             <p className="text-sm text-slate-600">
                               {new Date(deposit.createdAt).toLocaleDateString()}

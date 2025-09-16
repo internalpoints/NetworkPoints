@@ -19,6 +19,11 @@ export default function Subscriptions() {
   const queryClient = useQueryClient();
   const [selectedPlan, setSelectedPlan] = useState<string>('');
   const [paymentProof, setPaymentProof] = useState<File | null>(null);
+  
+  // Fetch payment settings from API
+  const { data: paymentSettings } = useQuery<any>({
+    queryKey: ['/api/admin/payment-settings'],
+  });
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -135,9 +140,9 @@ export default function Subscriptions() {
                 <div className="bg-slate-50 p-4 rounded-lg">
                   <p className="text-sm text-slate-600 mb-2">Send payment to:</p>
                   <div className="space-y-1 font-mono text-sm">
-                    <p><strong>Bank:</strong> Easypaisa</p>
-                    <p><strong>Account Title:</strong> {import.meta.env.VITE_PAYOUT_ACCOUNT_TITLE || 'Shahzaib Pervaiz'}</p>
-                    <p><strong>Account/Phone:</strong> {import.meta.env.VITE_PAYOUT_ACCOUNT_NUMBER || '03418343506'}</p>
+                    <p><strong>Bank:</strong> {paymentSettings?.bankName || 'Easypaisa'}</p>
+                    <p><strong>Account Title:</strong> {paymentSettings?.accountTitle || 'Shahzaib Pervaiz'}</p>
+                    <p><strong>Account/Phone:</strong> {paymentSettings?.accountNumber || '03418343506'}</p>
                     <p><strong>WhatsApp:</strong> 03418343506</p>
                   </div>
                   <p className="text-sm text-slate-600 mt-2">
@@ -186,11 +191,11 @@ export default function Subscriptions() {
                       <h3 className="text-2xl font-bold text-slate-900 mb-2">{plan.name}</h3>
                       <div className="mb-6">
                         <div className="text-3xl font-bold text-primary">
-                          ${plan.price.toLocaleString()}
+                          PKR {plan.price.toLocaleString()}
                         </div>
                         <div className="text-sm text-slate-600 mt-2">
-                          <div>Daily: ${plan.dailyBonus?.toLocaleString() || 'N/A'}</div>
-                          <div>Total: ${plan.totalReturn?.toLocaleString() || 'N/A'}</div>
+                          <div>Daily: PKR {plan.dailyBonus?.toLocaleString() || 'N/A'}</div>
+                          <div>Total: PKR {plan.totalReturn?.toLocaleString() || 'N/A'}</div>
                         </div>
                       </div>
                       <ul className="space-y-4 mb-8 text-left">

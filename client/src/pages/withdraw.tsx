@@ -159,15 +159,15 @@ export default function Withdraw() {
                   <div>
                     <p className="text-sm text-slate-600 mb-1">Available Balance</p>
                     <p className="text-3xl font-bold text-slate-900" data-testid="text-available-balance">
-                      ${userBalance.toFixed(2)}
+                      PKR {userBalance.toFixed(2)}
                     </p>
                   </div>
                   <div className="bg-primary/10 p-3 rounded-full">
-                    <DollarSign className="text-primary text-xl" />
+                    <span className="text-primary text-lg font-bold">PKR</span>
                   </div>
                 </div>
                 <div className="mt-4 text-sm text-slate-600">
-                  <p>Minimum withdrawal: $15.00</p>
+                  <p>Minimum withdrawal: PKR 1,500</p>
                   <p>Processing time: 1-3 business days</p>
                 </div>
               </CardContent>
@@ -178,25 +178,25 @@ export default function Withdraw() {
               <CardContent className="p-6">
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div>
-                    <Label htmlFor="amount">Withdrawal Amount ($)</Label>
+                    <Label htmlFor="amount">Withdrawal Amount (PKR)</Label>
                     <div className="relative mt-1">
-                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-4 w-4" />
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm">PKR</span>
                       <Input
                         id="amount"
                         type="number"
-                        min="15"
+                        min="1500"
                         max={userBalance}
                         step="0.01"
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
-                        placeholder="15.00"
+                        placeholder="1500"
                         className="pl-10"
                         required
                         data-testid="input-amount"
                       />
                     </div>
                     <p className="text-sm text-slate-600 mt-1">
-                      Minimum: $15.00 | Maximum: ${userBalance.toFixed(2)}
+                      Minimum: PKR 1,500 | Maximum: PKR {userBalance.toFixed(2)}
                     </p>
                   </div>
 
@@ -279,7 +279,7 @@ export default function Withdraw() {
                   <Button
                     type="submit"
                     className="w-full"
-                    disabled={withdrawMutation.isPending || userBalance < 15}
+                    disabled={withdrawMutation.isPending || userBalance < 1500}
                     data-testid="button-submit-withdrawal"
                   >
                     {withdrawMutation.isPending ? "Submitting..." : "Submit Withdrawal Request"}

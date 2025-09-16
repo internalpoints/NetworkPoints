@@ -364,6 +364,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Payment settings routes
+  app.get('/api/admin/payment-settings', isAuthenticated, async (req: any, res) => {
+    try {
+      if (req.user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const settings = await storage.getPaymentSettings();
+      res.json(settings || {
+        bankName: 'Easypaisa',
+        accountTitle: 'Shahzaib Pervaiz',
+        accountNumber: '03418343506',
+        additionalInfo: ''
+      });
+    } catch (error) {
+      console.error('Get payment settings error:', error);
+      res.status(500).json({ message: "Failed to fetch payment settings" });
+    }
+  });
+
+  app.post('/api/admin/payment-settings', isAuthenticated, async (req: any, res) => {
+    try {
+      if (req.user.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      await storage.updatePaymentSettings(req.body);
+      res.json({ message: "Payment settings updated" });
+    } catch (error) {
+      console.error('Update payment settings error:', error);
+      res.status(500).json({ message: "Failed to update payment settings" });
+    }
+  });
+
   // Admin routes
   app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
     try {

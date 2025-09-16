@@ -125,11 +125,11 @@ export default function Referrals() {
                     <div>
                       <p className="text-sm text-slate-600 mb-1">Total Commissions</p>
                       <p className="text-3xl font-bold text-green-500" data-testid="text-total-commissions">
-                        ${totalCommissions.toFixed(2)}
+                        PKR {totalCommissions.toFixed(2)}
                       </p>
                     </div>
                     <div className="bg-green-500/10 p-3 rounded-full">
-                      <DollarSign className="text-green-500 text-xl" />
+                      <span className="text-green-500 text-lg font-bold">PKR</span>
                     </div>
                   </div>
                 </CardContent>

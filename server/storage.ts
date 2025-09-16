@@ -3,6 +3,7 @@ import {
   transactions,
   referrals,
   dailyLogins,
+  paymentSettings,
   type User,
   type UpsertUser,
   type Transaction,
@@ -11,6 +12,8 @@ import {
   type InsertReferral,
   type DailyLogin,
   type InsertDailyLogin,
+  type PaymentSettings,
+  type InsertPaymentSettings,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, and, gte, lte, like, or, isNull, lt } from "drizzle-orm";
@@ -26,7 +29,6 @@ export interface IStorage {
   createUser(user: { username: string; email?: string; password: string; referredBy?: string }): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserBalance(userId: string, amount: string): Promise<void>;
-  updateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void>;
   updateLoginStreak(userId: string, streak: number, lastLogin: Date): Promise<void>;
   updateUserStatus(userId: string, isActive: boolean): Promise<void>;
   updateUserProfile(userId: string, username: string, email: string, password?: string): Promise<void>;
@@ -56,6 +58,10 @@ export interface IStorage {
   createDailyLogin(dailyLogin: InsertDailyLogin): Promise<DailyLogin>;
   getLastDailyLogin(userId: string): Promise<DailyLogin | undefined>;
   getUserDailyLogins(userId: string): Promise<DailyLogin[]>;
+  
+  // Payment Settings
+  getPaymentSettings(): Promise<PaymentSettings | null>;
+  updatePaymentSettings(data: InsertPaymentSettings): Promise<void>;
   
   // Admin operations
   getAdminStats(): Promise<{
@@ -136,6 +142,23 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date()
       })
       .where(eq(users.id, userId));
+  }
+
+  // Payment settings operations
+  async getPaymentSettings(): Promise<PaymentSettings | null> {
+    const settings = await db.select().from(paymentSettings).limit(1);
+    return settings[0] || null;
+  }
+
+  async updatePaymentSettings(data: InsertPaymentSettings): Promise<void> {
+    const existing = await this.getPaymentSettings();
+    if (existing) {
+      await db.update(paymentSettings)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(paymentSettings.id, existing.id));
+    } else {
+      await db.insert(paymentSettings).values(data);
+    }
   }
 
   async activateUserSubscription(userId: string, plan: 'basic' | 'standard' | 'premium'): Promise<void> {
@@ -326,11 +349,11 @@ export class DatabaseStorage implements IStorage {
       })),
       ...dailyLoginsList.map(d => ({
         id: d.id,
-        type: 'daily_bonus',
+        type: 'daily_bonus' as const,
         amount: d.pointsEarned,
-        status: 'completed',
+        status: 'completed' as const,
         description: `Daily bonus (Streak: ${d.streakDay})`,
-        createdAt: d.loginDate
+        createdAt: d.loginDate || new Date()
       })),
       ...referralsList.map(r => ({
         id: r.id,

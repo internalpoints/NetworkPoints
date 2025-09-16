@@ -132,7 +132,7 @@ export default function Dashboard() {
                   <span className="text-xs text-slate-500 font-medium">Balance</span>
                 </div>
                 <div className="text-xl sm:text-2xl font-bold text-slate-900">
-                  ${parseFloat(user.balance || '0').toFixed(2)}
+                  PKR {parseFloat(user.balance || '0').toFixed(2)}
                 </div>
                 <p className="text-xs text-slate-500 mt-1" data-testid="text-balance">Current balance</p>
               </CardContent>
