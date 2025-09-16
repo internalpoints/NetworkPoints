@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import AdminSidebar from "@/components/admin-sidebar";
 import { Settings, Save, AlertCircle } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useNavigate } from "wouter";
+import { useLocation } from "wouter";
 
 interface PaymentSettings {
   id?: string;
@@ -23,26 +23,27 @@ interface PaymentSettings {
 export default function AdminPaymentSettings() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading, user } = useAuth();
-  const [navigate] = useNavigate();
+  const [, navigate] = useLocation();
   const [settings, setSettings] = useState<PaymentSettings>({
-    bankName: 'Easypaisa',
-    accountTitle: 'Shahzaib Pervaiz',
-    accountNumber: '03418343506',
-    additionalInfo: ''
+    bankName: "Easypaisa",
+    accountTitle: "Shahzaib Pervaiz",
+    accountNumber: "03418343506",
+    additionalInfo: "",
   });
 
   // Redirect to home if not authenticated or not admin
   useEffect(() => {
-    if (!isLoading && (!isAuthenticated || user?.role !== 'admin')) {
-      navigate('/');
+    if (!isLoading && (!isAuthenticated || user?.role !== "admin")) {
+      navigate("/");
     }
   }, [isAuthenticated, isLoading, user, navigate]);
 
   // Fetch current payment settings
-  const { data: currentSettings, isLoading: loadingSettings } = useQuery<PaymentSettings>({
-    queryKey: ['/api/admin/payment-settings'],
-    enabled: isAuthenticated && user?.role === 'admin',
-  });
+  const { data: currentSettings, isLoading: loadingSettings } =
+    useQuery<PaymentSettings>({
+      queryKey: ["/api/admin/payment-settings"],
+      enabled: isAuthenticated && user?.role === "admin",
+    });
 
   // Update local state when settings are fetched
   useEffect(() => {
@@ -52,21 +53,33 @@ export default function AdminPaymentSettings() {
   }, [currentSettings]);
 
   // Save payment settings mutation
-  const saveMutation = useMutation({
-    mutationFn: async (data: PaymentSettings) => {
-      return apiRequest('/api/admin/payment-settings', {
-        method: 'POST',
+  const saveMutation = useMutation<void, Error, PaymentSettings>({
+    mutationFn: async (data) => {
+      const res = await fetch("/api/admin/payment-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (!res.ok) {
+        // optional: read error text for better message
+        const msg = await res
+          .text()
+          .catch(() => "Failed to update payment settings");
+        throw new Error(msg);
+      }
+      // return void (nothing) to satisfy Mutation<void,...>
+      return;
     },
     onSuccess: () => {
       toast({
         title: "Success",
         description: "Payment settings updated successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/payment-settings'] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/admin/payment-settings"],
+      });
     },
-    onError: (error) => {
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to update payment settings",
@@ -88,7 +101,7 @@ export default function AdminPaymentSettings() {
     );
   }
 
-  if (user.role !== 'admin') {
+  if (user.role !== "admin") {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Card>
@@ -107,19 +120,26 @@ export default function AdminPaymentSettings() {
     <div className="min-h-screen bg-slate-50">
       <div className="flex">
         <AdminSidebar />
-        
+
         <div className="flex-1 p-8">
           <div className="max-w-4xl mx-auto">
             <div className="mb-8">
-              <h1 className="text-3xl font-bold text-slate-900 mb-4">Payment Settings</h1>
-              <p className="text-slate-600">Configure the payment account details shown to users for deposits and subscriptions</p>
+              <h1 className="text-3xl font-bold text-slate-900 mb-4">
+                Payment Settings
+              </h1>
+              <p className="text-slate-600">
+                Configure the payment account details shown to users for
+                deposits and subscriptions
+              </p>
             </div>
 
             <Card>
               <CardContent className="p-6">
                 <div className="flex items-center mb-6">
                   <Settings className="mr-2 h-5 w-5 text-primary" />
-                  <h2 className="text-lg font-semibold text-slate-900">Payment Account Details</h2>
+                  <h2 className="text-lg font-semibold text-slate-900">
+                    Payment Account Details
+                  </h2>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
@@ -130,7 +150,9 @@ export default function AdminPaymentSettings() {
                         id="bankName"
                         type="text"
                         value={settings.bankName}
-                        onChange={(e) => setSettings({...settings, bankName: e.target.value})}
+                        onChange={(e) =>
+                          setSettings({ ...settings, bankName: e.target.value })
+                        }
                         placeholder="e.g., Easypaisa"
                         className="mt-1"
                         required
@@ -144,7 +166,12 @@ export default function AdminPaymentSettings() {
                         id="accountTitle"
                         type="text"
                         value={settings.accountTitle}
-                        onChange={(e) => setSettings({...settings, accountTitle: e.target.value})}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            accountTitle: e.target.value,
+                          })
+                        }
                         placeholder="e.g., Shahzaib Pervaiz"
                         className="mt-1"
                         required
@@ -154,12 +181,19 @@ export default function AdminPaymentSettings() {
                   </div>
 
                   <div>
-                    <Label htmlFor="accountNumber">Account / Phone Number</Label>
+                    <Label htmlFor="accountNumber">
+                      Account / Phone Number
+                    </Label>
                     <Input
                       id="accountNumber"
                       type="text"
                       value={settings.accountNumber}
-                      onChange={(e) => setSettings({...settings, accountNumber: e.target.value})}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          accountNumber: e.target.value,
+                        })
+                      }
                       placeholder="e.g., 03418343506"
                       className="mt-1"
                       required
@@ -168,11 +202,18 @@ export default function AdminPaymentSettings() {
                   </div>
 
                   <div>
-                    <Label htmlFor="additionalInfo">Additional Information (Optional)</Label>
+                    <Label htmlFor="additionalInfo">
+                      Additional Information (Optional)
+                    </Label>
                     <Textarea
                       id="additionalInfo"
-                      value={settings.additionalInfo || ''}
-                      onChange={(e) => setSettings({...settings, additionalInfo: e.target.value})}
+                      value={settings.additionalInfo || ""}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          additionalInfo: e.target.value,
+                        })
+                      }
                       placeholder="Any additional payment instructions or information..."
                       className="mt-1"
                       rows={4}
@@ -185,8 +226,10 @@ export default function AdminPaymentSettings() {
                       <AlertCircle className="w-5 h-5 text-amber-500 mr-2 flex-shrink-0 mt-0.5" />
                       <div>
                         <p className="text-sm text-amber-800">
-                          <strong>Important:</strong> These details will be displayed to users on the deposit and subscription pages. 
-                          Make sure the information is accurate and up-to-date.
+                          <strong>Important:</strong> These details will be
+                          displayed to users on the deposit and subscription
+                          pages. Make sure the information is accurate and
+                          up-to-date.
                         </p>
                       </div>
                     </div>
